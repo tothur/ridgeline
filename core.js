@@ -95,7 +95,7 @@ async function live(T,say){
  return{EI,EO,hi:{h:hi,f:wood(g,1024,hi,EI),n:1024},ho:{h:ho,f:wood(og,768,ho,EO),n:768},ai:si.c,ao:so.c,cred}}
 async function osmFetch(T,E){const d=E/2/111320,la=T.la0,lo=T.lo0,k=1/Math.cos(la*RAD),b=[la-d,lo-d*k,la+d,lo+d*k].map(v=>v.toFixed(4)).join(),w=[la-.09,lo-.13,la+.09,lo+.13].map(v=>v.toFixed(4)).join();
  const q=`[out:json][timeout:25];(${T.snow?`way["piste:type"="downhill"](${b});way["aerialway"~"gondola|chair|cable|drag|t-bar|platter|mixed|j-bar|magic"](${b});`:''}node["natural"="peak"]["name"]["ele"](${w});node["place"~"town|village|suburb"]["name"](${w}););out tags geom;`;
- const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok)throw Error('Names are unavailable right now ('+r.status+')');return osmParse(await r.json())}
+ let r;for(let i=0;i<3;i++){if(i)await new Promise(k=>setTimeout(k,20000*i));r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})}).catch(e=>{if(i===2||!i&&location.protocol==='file:')throw e;return null});if(r&&(r.ok||r.status===400))break}if(!r||!r.ok)throw Error('Names are unavailable right now ('+r.status+')');return osmParse(await r.json())}
 
 /* ---------- rides kept in this browser ---------- */
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('ridgeline',1);r.onupgradeneeded=()=>r.result.createObjectStore('rides',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});

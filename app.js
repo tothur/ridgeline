@@ -30,7 +30,7 @@ const FSQ=V(`out vec2 uv;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_Vertex
 
 const terrV=V(`precision highp float;precision highp sampler2D;uniform mat4 uVP;uniform sampler2D uG;uniform int uN;uniform float uE;out vec3 P;out vec2 uv;
 void main(){int i=gl_VertexID;ivec2 c=ivec2(i%(uN+1),i/(uN+1));float h=texelFetch(uG,c,0).r;uv=vec2(c)/float(uN);P=vec3((uv.x-.5)*uE,h,(uv.y-.5)*uE);gl_Position=uVP*vec4(P,1.);}`);
-const terrF=F(`in vec3 P;in vec2 uv;out vec4 o;uniform sampler2D uAlb,uNor,uSh;uniform float uSnow,uCut,uIsl,uE,uEO,uWh;uniform sampler2D uAo;uniform vec3 uMode;uniform vec2 uHr;
+const terrF=F(`in vec3 P;in vec2 uv;out vec4 o;uniform sampler2D uAlb,uNor,uSh;uniform float uSnow,uCut,uIsl,uE,uEO,uWh,uAut;uniform sampler2D uAo;uniform vec3 uMode;uniform vec2 uHr;
 vec3 ramp(float h){vec3 a=vec3(.42,.56,.44),b=vec3(.80,.78,.60),c=vec3(.72,.60,.50),d=vec3(.93,.94,.96);float t=(h-uHr.x)/(uHr.y-uHr.x);return t<.33?mix(a,b,t*3.):t<.66?mix(b,c,t*3.-1.):mix(c,d,min(t*3.-2.,1.));}
 void main(){if(uCut>0.&&max(abs(P.x),abs(P.z))<uCut)discard;
  float dist=length(P-uCam);vec4 nt=texture(uNor,uv);vec3 n=normalize(vec3(nt.x,1.,nt.y));float ao=nt.z,fo=nt.w;
@@ -48,6 +48,7 @@ void main(){if(uCut>0.&&max(abs(P.x),abs(P.z))<uCut)discard;
  float forest=smoothstep(.28,.62,fo+(n3-.5)*.35);
  float sn=cover*hold*(1.-forest*.95);
  vec3 trees=vec3(.018,.035,.024)*(.75+.7*n3);alb=mix(alb,mix(alb,trees,.80),forest*(.35+.65*cover));
+ alb=mix(alb,mix(vec3(.17,.078,.026),vec3(.095,.055,.028),n2)*(.55+.75*n3),forest*uAut*.8);
  vec3 rock=vec3(dot(alb,vec3(.4,.4,.2)))*vec3(1.02,1.,.97)*.9+.035;alb=mix(alb,rock,cover*(1.-hold)*.8*(1.-forest));
  vec3 base=mix(alb,vec3(.80,.85,.92),sn);
  vec3 lit=base*(S*ndl*sh*.95+A*(.35+.65*n.y)*ao*.78+S*.05*(1.-n.y)+vec3(.5,.4,.3)*.04*S*sh);
@@ -273,7 +274,7 @@ function draw(now,dt){size();const c=R.cfg;
  pr[9]=-(portrait?0:.10);const vp=M4.mul(pr,M4.look(cam,tgt));
  gl.bindFramebuffer(gl.FRAMEBUFFER,ms.f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
  gl.disable(gl.DEPTH_TEST);common(A.pSky);gl.uniformMatrix4fv(A.pSky.u.uIV,false,M4.inv(vp));tri();gl.enable(gl.DEPTH_TEST);
- {const q=A.pT;common(q);gl.uniformMatrix4fv(q.u.uVP,false,vp);gl.uniform1f(q.u.uSnow,S.snow);gl.uniform3fv(q.u.uMode,S.mode);gl.uniform1f(q.u.uIsl,A.isl?1:0);gl.uniform1f(q.u.uWh,R.snow?1:0);gl.uniform1f(q.u.uEO,A.out?A.EO:A.EI);gl.uniform2fv(q.u.uHr,A.hr);bind(q.u.uAo,4,A.ao||A.shO.t);for(const[s,a,sh,cut]of A.out?[[A.in,A.ai,A.shI,0],[A.out,A.ao,A.shO,A.EI/2-A.EO/384*1.4]]:[[A.in,A.shO.t,A.shI,0]]){bind(q.u.uG,0,s.g);bind(q.u.uAlb,1,a);bind(q.u.uNor,2,s.nor);bind(q.u.uSh,3,sh.t);gl.uniform1i(q.u.uN,s.N);gl.uniform1f(q.u.uE,s.E);gl.uniform1f(q.u.uCut,cut);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.cnt,gl.UNSIGNED_INT,0)}}
+ {const q=A.pT;common(q);gl.uniformMatrix4fv(q.u.uVP,false,vp);gl.uniform1f(q.u.uSnow,S.snow);gl.uniform3fv(q.u.uMode,S.mode);gl.uniform1f(q.u.uIsl,A.isl?1:0);gl.uniform1f(q.u.uWh,R.snow?1:0);gl.uniform1f(q.u.uAut,A.dec&&R.cfg.fall?1:0);gl.uniform1f(q.u.uEO,A.out?A.EO:A.EI);gl.uniform2fv(q.u.uHr,A.hr);bind(q.u.uAo,4,A.ao||A.shO.t);for(const[s,a,sh,cut]of A.out?[[A.in,A.ai,A.shI,0],[A.out,A.ao,A.shO,A.EI/2-A.EO/384*1.4]]:[[A.in,A.shO.t,A.shI,0]]){bind(q.u.uG,0,s.g);bind(q.u.uAlb,1,a);bind(q.u.uNor,2,s.nor);bind(q.u.uSh,3,sh.t);gl.uniform1i(q.u.uN,s.N);gl.uniform1f(q.u.uE,s.E);gl.uniform1f(q.u.uCut,cut);gl.bindVertexArray(s.vao);gl.drawElements(gl.TRIANGLES,s.cnt,gl.UNSIGNED_INT,0)}}
  if(S.modeT===0&&A.trees){const q=A.pTr;common(q);gl.uniform1f(q.u.uEI,A.EI);gl.uniform1f(q.u.uDec,A.dec?1:0);gl.uniform1f(q.u.uFall,R.cfg.fall);gl.uniformMatrix4fv(q.u.uVP,false,vp);gl.uniform1f(q.u.uSnow,S.snow);bind(q.u.uSh,0,A.shI.t);gl.bindVertexArray(A.trees.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,A.trees.v,A.trees.n)}
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);const px=Math.tan(fov/2)*2/innerHeight;
  if(S.pis&&A.pis){const q=A.pP;common(q);gl.uniformMatrix4fv(q.u.uVP,false,vp);gl.uniform3f(q.u.uQ,0,0,0);gl.uniform1f(q.u.uCap,1);gl.uniform1f(q.u.uW,5);gl.uniform1f(q.u.uPx,px*1.3);gl.uniform1f(q.u.uLean,0);gl.uniform1f(q.u.uWall,0);gl.uniform1f(q.u.uLift,0);gl.uniform4fv(q.u.uCol,[.07,.38,.95,.42, .87,.10,.14,.36, .05,.05,.07,.45, .1,.12,.18,.8, .95,.45,.05,.55]);gl.bindVertexArray(A.pis.vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,A.pis.n)}
