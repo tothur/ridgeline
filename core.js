@@ -83,8 +83,9 @@ async function dem(T,E,n,tick){const need=E/n;let z=Math.min(16,Math.max(8,Math.
 async function air(T,E,n,src,tick,max){const z=Math.min(max,Math.max(8,Math.ceil(Math.log2(T.S/(256*E/n))-.25))),W=2**z*256,cx=T.u0*W,cy=T.v0*W,half=E/T.S*W/2,k=n/(2*half),c=cvs(n,n),g=c.getContext('2d',{willReadFrequently:true}),jobs=[];let ok=0;g.imageSmoothingQuality='high';
  for(let y=Math.floor((cy-half)/256);y<=(cy+half)/256;y++)for(let x=Math.floor((cx-half)/256);x<=(cx+half)/256;x++)jobs.push(async()=>{const i=await img(src(z,x,y)).catch(()=>null);if(!i)return;ok++;g.drawImage(i,(x*256-cx+half)*k,(y*256-cy+half)*k,256*k+.7,256*k+.7)});await pool(jobs,10,tick);return{c,g,ok:ok/jobs.length}}
 const mean=(d)=>{let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4*37){r+=d[i];g+=d[i+1];b+=d[i+2];n++}return[r/n,g/n,b/n]};
+const extent=T=>clamp(T.ext*1.45+1500,4200,32000);
 async function live(T,say){
- const EI=clamp(T.ext*1.45+1500,4200,32000),EO=clamp(EI*4,38000,90000);say(.02,'Fetching elevation');
+ const EI=extent(T),EO=clamp(EI*4,38000,90000);say(.02,'Fetching elevation');
  const hi=await dem(T,EI,1024,p=>say(.02+p*.25,'Fetching elevation')),ho=await dem(T,EO,768,p=>say(.27+p*.15,'Fetching the horizon'));
  const so=await air(T,EO,1024,S2,p=>say(.42+p*.13,'Fetching satellite imagery'),13),si=await air(T,EI,2048,S2,p=>say(.55+p*.13,'Fetching satellite imagery'),14);
  const lift=c=>{const g=c.g,d=g.getImageData(0,0,c.c.width,c.c.height),L=new Uint8Array(256);for(let i=0;i<256;i++)L[i]=255*Math.min(1,i/255*1.4)**.82;for(let i=0;i<d.data.length;i++)if(i%4<3)d.data[i]=L[d.data[i]];g.putImageData(d,0,0);return d};lift(so);const base=lift(si),cred=['© Mapterhorn','EOxCloudless 2024'];
@@ -94,10 +95,10 @@ async function live(T,say){
  return{EI,EO,hi:{h:hi,f:wood(g,1024,hi,EI),n:1024},ho:{h:ho,f:wood(og,768,ho,EO),n:768},ai:si.c,ao:so.c,cred}}
 async function osmFetch(T,E){const d=E/2/111320,la=T.la0,lo=T.lo0,k=1/Math.cos(la*RAD),b=[la-d,lo-d*k,la+d,lo+d*k].map(v=>v.toFixed(4)).join(),w=[la-.09,lo-.13,la+.09,lo+.13].map(v=>v.toFixed(4)).join();
  const q=`[out:json][timeout:25];(${T.snow?`way["piste:type"="downhill"](${b});way["aerialway"~"gondola|chair|cable|drag|t-bar|platter|mixed|j-bar|magic"](${b});`:''}node["natural"="peak"]["name"]["ele"](${w});node["place"~"town|village|suburb"]["name"](${w}););out tags geom;`;
- const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok)throw Error('osm');return osmParse(await r.json())}
+ const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});if(!r.ok)throw Error('Names are unavailable right now ('+r.status+')');return osmParse(await r.json())}
 
 /* ---------- rides kept in this browser ---------- */
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('ridgeline',1);r.onupgradeneeded=()=>r.result.createObjectStore('rides',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const s=d.transaction('rides',m).objectStore('rides'),r=f(s);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})};
-return{parse,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,store:{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))},mu,mv,EQ}})();
+return{parse,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,extent,store:{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))},mu,mv,EQ}})();
 if(typeof module!=='undefined')module.exports=Core;
