@@ -14,6 +14,10 @@ The layout follows the window rather than the device: a side rail and slim playe
 
 Orbit shows the whole ride, Drone flies behind the rider, Close rides along a few metres back, and Cinema cuts between shots. Each camera keeps its own replay speed.
 
+## Seasons
+
+The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears short sleeves, arm and leg warmers or winter kit depending on the usual temperature for that date, hour and height. This is a typical year, not the weather of the day.
+
 ## Lifts
 
 Gondolas, tricable gondolas, funitels, cable cars, chairs (with or without bubbles), T-bars and platters each have their own towers, cables and cabins, and the rider sits, stands or is towed on the lift actually used. Kitzsteinhorn, Maiskogel, Grindelwald First and Kleine Scheidegg–Männlichen use a hand-checked list with real tower positions. Elsewhere the type comes from OpenStreetMap.
