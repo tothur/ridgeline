@@ -362,11 +362,23 @@ const keepPlace=()=>{try{if(cur&&R)localStorage.setItem('ridgeline',JSON.stringi
 function listRides(){$('rlist').innerHTML=LIB.map((it,i)=>`<div class="rd"><button data-i="${i}" ${it===cur?'aria-current="true"':''}><i>${ICO[it.snow?'snow':'bike']}</i><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></button>${it.own?`<button class="x del" data-d="${i}" aria-label="Remove ${esc(it.title)}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:''}</div>`).join('')}
 $('rlist').onclick=async e=>{const d=e.target.closest('[data-d]'),b=e.target.closest('[data-i]');if(d){e.stopPropagation();const it=LIB[d.dataset.d];LIB.splice(d.dataset.d,1);Core.store.del(it.id).catch(()=>{});listRides()}else if(b){sheet(null,true);const it=LIB[b.dataset.i];if(it!==cur)open_(it)}};
 const entry=(raw,x={})=>({raw,title:raw.title||raw.n,sub:day(raw.t0),snow:/ski|snow|board/i.test(raw.ty+' '+raw.n),...x});
-async function take(files){for(const f of files){try{if(!/\.(gpx|tcx)$/i.test(f.name))throw Error('Please choose a GPX or TCX file.');const raw=Core.parse(await f.text(),f.name),id=raw.t0+'-'+raw.t.length;let it=LIB.find(a=>a.id===id);if(!it){it=entry(raw,{id,own:true});LIB.unshift(it);Core.store.put({id,raw}).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}sheet(null,true);await open_(it)}catch(e){$('rmsg').textContent=e.message}}}
+async function take(files){for(const f of files){try{if(!/\.(gpx|tcx|fit|zip)$/i.test(f.name))throw Error('Please choose a GPX, TCX, FIT or ZIP file.');await add(await Core.read(await f.arrayBuffer(),f.name))}catch(e){$('rmsg').textContent=e.message}}}
+async function add(raw){const id=raw.t0+'-'+raw.t.length;let it=LIB.find(a=>a.id===id);if(!it){it=entry(raw,{id,own:true});LIB.unshift(it);Core.store.put({id,raw}).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}sheet(null,true);await open_(it)}
 $('file').onchange=e=>{take([...e.target.files]);e.target.value=''};$('pick').onclick=()=>$('file').click();
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();take([...e.dataTransfer.files])});
 if('serviceWorker'in navigator&&/\.github\.io$|^localhost$|^127\./.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('inst').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
+/* ---------- Garmin ---------- */
+{let next=0,rows=[],armed=false;const say_=t=>{$('gmsg').textContent=t||''},paint=()=>{const c=Garmin.connected;$('gopen').textContent=c?(Garmin.unlocked?'Refresh from Garmin':'Unlock Garmin rides'):'Connect Garmin';$('goff').hidden=!c;$('gmore').hidden=!(rows.length&&next!=null);
+  $('glist').innerHTML=rows.map((r,i)=>`<div class="rd"><button data-g="${i}"><i>${ICO[/ski|snow|board/i.test(r.type)?'snow':'bike']}</i><b>${esc(r.name)}</b><small>${esc(r.start?day(Date.parse(String(r.start).replace(' ','T').replace(/(Z)?$/,'Z'))):'')}${r.km?' · '+esc(r.km)+' km':''}</small></button></div>`).join('')};
+ const work=async f=>{say_('');$('gopen').disabled=true;try{await f()}catch(e){say_(e.message)}$('gopen').disabled=false;paint()};
+ const load=async more=>{say_('Fetching your rides');const j=await Garmin.list(more?next:0);rows=more?rows.concat(j.activities):j.activities;next=j.next;say_(rows.length?'':'No bike rides or snow days in your latest activities.')};
+ $('gopen').onclick=()=>{if(!Garmin.connected){armed=!armed;$('gform').hidden=!armed;return}work(async()=>{await Garmin.unlock();await load()})};
+ $('gurl').onchange=()=>{try{Garmin.prepare(Garmin.clean($('gurl').value))}catch(e){}};
+ $('gform').onsubmit=e=>{e.preventDefault();work(async()=>{await Garmin.setup($('gurl').value,$('gcode').value);$('gcode').value='';armed=false;$('gform').hidden=true;await load()})};
+ $('gmore').onclick=()=>work(()=>load(true));$('goff').onclick=()=>{Garmin.forget();rows=[];next=0;say_('Disconnected on this device.');paint()};
+ $('glist').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const r=rows[b.dataset.g];work(async()=>{say_('Fetching '+r.name);const raw=await Core.read(await Garmin.file(r.id),r.name);raw.n=r.name;if(raw.ty==='activity')raw.ty=r.type;say_('');await add(raw)})};
+ $('btop').addEventListener('click',()=>{if(Garmin.connected&&!Garmin.unlocked)Garmin.prepare();paint()});paint()}
 (async()=>{if(!gl)throw Error('This view needs WebGL 2, which this browser does not offer.');
  A.nil=gl.createVertexArray();A.shI=fbo(1024,1024);A.shO=fbo(768,768);A.pT=prog(terrV,terrF);A.pSh=prog(FSQ,shF);A.pSky=prog(FSQ,skyF);A.pR=prog(ribV,ribF);A.pP=prog(ribV,pisF);A.pTr=prog(treV,treF);A.pD=prog(dotV,dotF);A.pB=prog(FSQ,blurF);A.pG=prog(FSQ,glassF);A.nm=[];
  A.glass=[$('btop'),$('tools'),$('camr'),$('dock'),...document.querySelectorAll('.sheet')];

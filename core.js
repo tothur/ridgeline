@@ -18,6 +18,21 @@ function parse(text,file){
  // fill missing altitude so nothing downstream sees NaN
  let last=out.e.find(isFinite)??0;out.e=out.e.map(v=>isFinite(v)?last=v:last);
  return{n:nm,ty,t0,...out}}
+/* ---------- Garmin originals: a FIT file, usually inside a ZIP ---------- */
+async function unzip(buf){const d=new DataView(buf),n=buf.byteLength;let e=n-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('This ZIP file looks damaged.');let p=d.getUint32(e+16,true);const out=[];
+ for(let i=d.getUint16(e+10,true);i>0&&p+46<=n&&d.getUint32(p,true)===0x02014b50;i--){const m=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),us=d.getUint32(p+24,true),nl=d.getUint16(p+28,true),h=d.getUint32(p+42,true),name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl));p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true);
+  if(!/\.(fit|gpx|tcx)$/i.test(name))continue;if(us>8e7)throw Error('That activity file is too large.');const q=h+30+d.getUint16(h+26,true)+d.getUint16(h+28,true),raw=new Uint8Array(buf,q,cs);out.push({name,data:m===0?raw.slice().buffer:await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()})}
+ return out}
+function fit(buf,file){const d=new DataView(buf),hs=d.getUint8(0);if(buf.byteLength<14||d.getUint32(8,true)!==0x5449462e)throw Error('This is not a FIT activity file.');const end=Math.min(buf.byteLength,hs+d.getUint32(4,true)),defs={},out={t:[],la:[],lo:[],e:[],h:[]};let p=hs,ts=0,t0=0,sport=-1,sub=-1;const SEMI=180/2147483648;
+ const val=(at,sz,ty,le)=>{const b=ty&31;if(b===0||b===2||b===10||b===13)return sz===1?(v=>v===255?null:v)(d.getUint8(at)):null;if(b===4&&sz===2)return(v=>v===65535?null:v)(d.getUint16(at,le));if(b===3&&sz===2)return d.getInt16(at,le);if(b===5&&sz===4)return(v=>v===2147483647?null:v)(d.getInt32(at,le));if((b===6||b===12)&&sz===4)return(v=>v===4294967295?null:v)(d.getUint32(at,le));return null};
+ while(p<end){const h=d.getUint8(p++);if(!(h&128)&&h&64){const le=d.getUint8(p+1)===0,g=d.getUint16(p+2,le),c=d.getUint8(p+4),f=[];p+=5;for(let i=0;i<c;i++,p+=3)f.push([d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2)]);let x=0;if(h&32){const k=d.getUint8(p++);for(let i=0;i<k;i++,p+=3)x+=d.getUint8(p+1)}defs[h&15]={g,f,le,x,n:f.reduce((a,b)=>a+b[1],0)+x};continue}
+  const D=defs[h&128?h>>5&3:h&15];if(!D)throw Error('This FIT file could not be read.');let la=null,lo=null,al=null,ea=null,hr=null,at=p,stamp=null;if(h&128){const o=h&31;ts=ts-(ts&31)+o+(o<(ts&31)?32:0);stamp=ts}
+  if(D.g===20||D.g===12||D.g===18)for(const[n,sz,ty]of D.f){const v=n===253||D.g!==20||n===0||n===1||n===2||n===3||n===78?val(at,sz,ty,D.le):null;at+=sz;if(v==null)continue;if(n===253){ts=stamp=v}else if(D.g===20){if(n===0)la=v;else if(n===1)lo=v;else if(n===2)al=v;else if(n===78)ea=v;else if(n===3)hr=v}else if(D.g===12){if(n===0)sport=v;else if(n===1)sub=v}else if(n===5&&sport<0)sport=v;else if(n===6&&sub<0)sub=v}
+  p+=D.n;if(D.g!==20||la==null||lo==null||stamp==null)continue;const ms=(stamp+631065600)*1000;if(!t0)t0=ms;const s=(ms-t0)/1000,n=out.t.length;if(n&&s<=out.t[n-1])continue;const a=ea??al;out.t.push(s);out.la.push(la*SEMI);out.lo.push(lo*SEMI);out.e.push(a==null?NaN:a/5-500);out.h.push(hr||0)}
+ if(out.t.length<30)throw Error('This activity has no GPS track, so there is nothing to replay.');let last=out.e.find(isFinite)??0;out.e=out.e.map(v=>isFinite(v)?last=v:last);
+ const ty={2:'cycling',13:'alpine_skiing',14:'snowboarding',12:'cross_country_skiing',1:'running',11:'walking',17:'hiking',21:'e_biking'}[sport]||'activity';return{n:(file||'Ride').replace(/\.\w+$/,''),ty,t0,...out}}
+// any supported file to one ride
+async function read(buf,file){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength));if(b[0]===80&&b[1]===75){const f=(await unzip(buf))[0];if(!f)throw Error('No activity file found in that ZIP.');return read(f.data,file)}if(b[8]===46&&b[9]===70&&b[10]===73&&b[11]===84)return fit(buf,file);return parse(new TextDecoder().decode(buf),file)}
 const pack=r=>{const d=(a,k)=>{let p=0;return a.map(v=>{const q=Math.round(v*k),o=q-p;p=q;return o})};return{n:r.n,ty:r.ty,t0:r.t0,t:d(r.t,1),la:d(r.la,1e6),lo:d(r.lo,1e6),e:d(r.e,10),h:d(r.h,1),osm:r.osm,title:r.title}};
 const unpack=j=>{const u=(a,k)=>{let p=0;return a.map(v=>(p+=v)/k)};return{...j,t:u(j.t,1),la:u(j.la,1e6),lo:u(j.lo,1e6),e:u(j.e,10),h:u(j.h,1)}};
 
@@ -100,5 +115,5 @@ async function osmFetch(T,E){const d=E/2/111320,la=T.la0,lo=T.lo0,k=1/Math.cos(l
 /* ---------- rides kept in this browser ---------- */
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('ridgeline',1);r.onupgradeneeded=()=>r.result.createObjectStore('rides',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const s=d.transaction('rides',m).objectStore('rides'),r=f(s);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})};
-return{parse,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,extent,store:{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))},mu,mv,EQ}})();
+return{parse,read,fit,unzip,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,extent,store:{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:k=>tx('readwrite',s=>s.delete(k))},mu,mv,EQ}})();
 if(typeof module!=='undefined')module.exports=Core;
