@@ -99,12 +99,12 @@ async function air(T,E,n,src,tick,max){const z=Math.min(max,Math.max(8,Math.ceil
  for(let y=Math.floor((cy-half)/256);y<=(cy+half)/256;y++)for(let x=Math.floor((cx-half)/256);x<=(cx+half)/256;x++)jobs.push(async()=>{const i=await img(src(z,x,y)).catch(()=>null);if(!i)return;ok++;g.drawImage(i,(x*256-cx+half)*k,(y*256-cy+half)*k,256*k+.7,256*k+.7)});await pool(jobs,10,tick);return{c,g,ok:ok/jobs.length}}
 const mean=(d)=>{let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4*37){r+=d[i];g+=d[i+1];b+=d[i+2];n++}return[r/n,g/n,b/n]};
 const extent=T=>clamp(T.ext*1.45+1500,4200,32000);
-async function live(T,say){
+async function live(T,say,world){
  const EI=extent(T),EO=clamp(EI*4,38000,90000);say(.02,'Fetching elevation');
  const hi=await dem(T,EI,1024,p=>say(.02+p*.25,'Fetching elevation')),ho=await dem(T,EO,768,p=>say(.27+p*.15,'Fetching the horizon'));
  const so=await air(T,EO,1024,S2,p=>say(.42+p*.13,'Fetching satellite imagery'),13),si=await air(T,EI,2048,S2,p=>say(.55+p*.13,'Fetching satellite imagery'),14);
  const lift=c=>{const g=c.g,d=g.getImageData(0,0,c.c.width,c.c.height),L=new Uint8Array(256);for(let i=0;i<256;i++)L[i]=255*Math.min(1,i/255*1.4)**.82;for(let i=0;i<d.data.length;i++)if(i%4<3)d.data[i]=L[d.data[i]];g.putImageData(d,0,0);return d};lift(so);const base=lift(si),cred=['© Mapterhorn','EOxCloudless 2024'];
- const A=AIR.find(a=>T.la0>a.box[0]&&T.la0<a.box[2]&&T.lo0>a.box[1]&&T.lo0<a.box[3]);if(A){const p=await air(T,EI,2048,A.u,p=>say(.68+p*.2,'Fetching aerial photos'),17);if(p.ok>.9){const d=p.g.getImageData(0,0,2048,2048),m=mean(d.data),w=mean(base.data),k=m.map((v,i)=>clamp(w[i]/v,.7,1.35));for(let i=0;i<d.data.length;i+=4)for(let c=0;c<3;c++)d.data[i+c]=Math.min(255,d.data[i+c]*k[c]);si.g.putImageData(d,0,0);cred.push(A.n)}}
+ const A=!world&&AIR.find(a=>T.la0>a.box[0]&&T.la0<a.box[2]&&T.lo0>a.box[1]&&T.lo0<a.box[3]);if(A){const p=await air(T,EI,2048,A.u,p=>say(.68+p*.2,'Fetching aerial photos'),17);if(p.ok>.9){const d=p.g.getImageData(0,0,2048,2048),m=mean(d.data),w=mean(base.data),k=m.map((v,i)=>clamp(w[i]/v,.7,1.35));for(let i=0;i<d.data.length;i+=4)for(let c=0;c<3;c++)d.data[i+c]=Math.min(255,d.data[i+c]*k[c]);si.g.putImageData(d,0,0);cred.push(A.n)}}
  say(.9,'Finding the trees');const s=cvs(1024,1024),g=s.getContext('2d',{willReadFrequently:true});g.drawImage(si.c,0,0,1024,1024);const wood=(g,n,h,E)=>{const d=g.getImageData(0,0,n,n).data,f=new Float32Array(n*n);for(let i=0;i<n*n;i++){const r=d[i*4]/255,G=d[i*4+1]/255,b=d[i*4+2]/255;f[i]=clamp((.36-(r+G)/2)/.09,0,1)*(G>=r*.92?1:.2)*(b<G*1.25?1:.3)*clamp(((T.la0>46.9?1980:1950)-h[i])/140,0,1)}const o=new Float32Array(n*n);for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const k=y*n+x;o[k]=(f[k]*2+f[k-1]+f[k+1]+f[k-n]+f[k+n])/6}return o};
  const o=cvs(768,768),og=o.getContext('2d',{willReadFrequently:true});og.drawImage(so.c,0,0,768,768);
  return{EI,EO,hi:{h:hi,f:wood(g,1024,hi,EI),n:1024},ho:{h:ho,f:wood(og,768,ho,EO),n:768},ai:si.c,ao:so.c,cred}}
