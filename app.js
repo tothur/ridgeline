@@ -86,7 +86,7 @@ void main(){float dist=length(P-uCam),on=step(T,uNow),tail=exp(-max(uNow-T,0.)/u
  float aa=fwidth(s);
  if(K>.5){float dash=step(fract(D/60.),.62);a=(1.-smoothstep(1.-aa,1.,e))*dash*(.55+.45*on);o=vec4(vec3(.98),a);return;}
  float core=1.-smoothstep(.66-aa,.66+aa,e);vec3 k=mix(vec3(.02,.05,.11),mix(c,vec3(1.),tail*.35),core);a=(1.-smoothstep(1.-aa,1.,e))*mix(.55,1.,core);
- if(on<.5){k=mix(vec3(.03,.07,.15),vec3(1.),core);a*=.42;}o=vec4(k,a);}`);
+ if(on<.5){k=mix(vec3(.03,.07,.15),mix(c,vec3(1.),.28),core);a*=.62;}o=vec4(k,a);}`);
 const pisF=F(`in float s,T,m,K,D,vh;in vec3 P;out vec4 o;uniform vec4 uCol[5];void main(){float e=abs(s),aa=fwidth(s);int i=int(T+.5);vec4 c=uCol[i];float a=(1.-smoothstep(1.-aa,1.,e))*c.a;if(i==4)a*=step(fract(D/40.),.55);o=vec4(c.rgb,a);}`);
 const treV=V(`precision highp float;precision highp sampler2D;in vec3 aP;in vec4 aI;uniform mat4 uVP;uniform vec3 uCam;uniform sampler2D uSh;uniform float uEI,uDec;out vec3 P,N;out float y,sh,r;
 void main(){float d=distance(uCam,aI.xyz);float k=aI.w*smoothstep(5200.,3800.,d)*mix(1.,.8,uDec),wd=mix(1.,1.75,uDec);r=fract(aI.x*.713+aI.z*.37);P=aI.xyz+vec3(aP.x*k*(.15+.06*r)*wd,aP.y*k,aP.z*k*(.15+.06*r)*wd);y=aP.y;N=normalize(vec3(aP.x,.45,aP.z)+vec3(0.,.001,0.));sh=textureLod(uSh,aI.xz/uEI+.5,0.).r;gl_Position=uVP*vec4(P,1.);}`);
@@ -128,7 +128,7 @@ function sunAt(ms){const d=ms/864e5+2440587.5-2451545,r=Math.PI/180,g=(357.529+.
  const el=Math.asin(Math.sin(p)*Math.sin(de)+Math.cos(p)*Math.cos(de)*Math.cos(H)),az=Math.atan2(-Math.sin(H),Math.tan(de)*Math.cos(p)-Math.sin(p)*Math.cos(H));return[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)]}
 
 /* ---------- state ---------- */
-const S={w:0,play:!calm,rate:10,cam:'exp',metric:0,wall:1,pis:1,nam:1,mode:[1,0,0],modeT:0,sunH:null,snow:900,snowT:900,gho:1};
+const S={w:0,play:!calm,rate:10,cam:'exp',metric:0,wall:1,pis:1,nam:1,mode:[1,0,0],modeT:0,sunH:null,snow:900,snowT:900,gho:0};
 const C={x:0,y:1900,z:0,yaw:.35,pitch:.42,dist:9000,uy:0,up:0,ud:1,fx:0,fz:0,fy:0,fyaw:0,shot:0,shotT:0,idle:0};
 let R,A={la:47,lo:11},LIB=[],W,H,dpr,ms,sc,b1,b2,b3,b4,scale=1,sunKey='',sun=[0,.5,.5],dirty=true;
 
@@ -185,16 +185,18 @@ const ICON={play:'<svg viewBox="0 0 24 24"><path d="M8 5.3v13.400a1 1 0 0 0 1.5.
 function setPlay(v){S.play=v;wake(2500);$('play').innerHTML=ICON[v?'pause':'play'];$('play').setAttribute('aria-label',v?'Pause':'Play')}
 function setCam(c){S.cam=c;C.uy=0;C.up=0;C.ud=1;C.shot=-1;press(['cexp','cfol','ccin'],{exp:'cexp',fol:'cfol',cin:'ccin'}[c]);press(['rexp','rfol','rcin'],{exp:'rexp',fol:'rfol',cin:'rcin'}[c]);wake();if(c==='exp'){C.idle=0}}
 const paneW=()=>pane&&document.body.classList.contains('sh')?414:side?64:0;
-const frame=()=>{const b=R.box,asp=Math.max(.45,(VW-paneW())/VH),w=Math.max(b[1]-b[0],b[3]-b[2]);const mk=R.real?.3:.8;return{x:mix((b[0]+b[1])/2,R.mx,mk),z:mix((b[2]+b[3])/2,R.mz,mk),d:R.cfg.view?(asp<1?6400:5000):R.snow?w*(asp<1?mix(1.4,1.75,sst(.85,.5,asp)):1.5)+900:w*(asp<1?mix(1.1,1.5,sst(.95,.5,asp)):1.0)+900}};
+const frame=()=>{const b=R.box,asp=Math.max(.45,(VW-paneW())/VH),w=Math.max(b[1]-b[0],b[3]-b[2]);const mk=R.real?.3:.8;return{x:mix((b[0]+b[1])/2,R.mx,mk),z:mix((b[2]+b[3])/2,R.mz,mk),d:.62*(R.cfg.view?(asp<1?6400:5000):R.snow?w*(asp<1?mix(1.4,1.75,sst(.85,.5,asp)):1.5)+900:w*(asp<1?mix(1.1,1.5,sst(.95,.5,asp)):1.0)+900)}};
 const dur=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},hm=s=>Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function panel(){$('tgho').hidden=!R.segs.some(g=>g.lap?.length>1);$('tpis').hidden=!A.pis;$('attr').textContent=A.cred;
  let dn=0,d=0,mx=0;R.segs.forEach(g=>{if(g.k!=='L'&&g.k!=='I'){d+=g.d;dn+=g.dn;mx=Math.max(mx,g.v)}});const rn=R.segs.filter(g=>g.k==='R'),fm=(x,o=0)=>x.toFixed(o),el=R.t[R.n-1],pk=R.h.reduce((a,b)=>Math.max(a,b),0);let p=0;if(!R.snow&&!R.real){let q=0,k=0;for(let i=0;i<R.n;i++)if(R.v[i]>0){q+=R.q[i];k++}p=q/k}
  $('st').innerHTML=(R.snow?[[rn.length,'runs'],[fm(dn),'m down'],[fm(d/1000,1),'km ridden'],[fm(mx),'top km/h'],[hm(el),'hours out'],[fm(pk),'bpm peak']]:[[fm(R.total/1000,1),'km'],[fm(R.up),'m up'],[hm(R.move||el),R.move?'moving':'hours out'],[fm(mx),'top km/h'],p?[fm(p),'W average']:[fm(R.total/1000/(R.move/3600),1),'avg km/h'],[fm(pk),'bpm peak']]).map(a=>`<div><b>${a[0]}</b><small>${a[1]}</small></div>`).join('');
  const best=new Set();for(const g of rn)if(g.lap?.length>2)best.add(g.lap.reduce((a,b)=>b.t1-b.t0<a.t1-a.t0?b:a));
  $('runs').innerHTML=R.segs.map((g,i)=>[g,i]).filter(a=>a[0].k!=='L'&&a[0].k!=='I'&&(a[0].d>150||a[0].no)).map(([g,i])=>`<button class="run" data-i="${i}"><i style="background:${badge(g)}">${esc(g.no||g.idx||{F:'→',C:'↑',D:'↓'}[g.k])}</i><b>${esc(g.n)}${best.has(g)?' <mark>fastest lap</mark>':''}</b><em>${R.snow?'−'+fm(g.dn)+' m':g.k==='C'?'+'+fm(g.up)+' m':fm(g.d/1000,1)+' km'}</em><u><s style="width:${Math.min(100,g.v/72*100)}%;--w:${7200/g.v}%"></s></u><small>${fm(g.v)} km/h${R.real?' · '+dur(g.t1-g.t0):''}</small></button>`).join('');}
-function show(first){const c=R.cfg;{const lp=R.segs.filter(g=>g.lap?.length>2);let b=lp[0];for(const g of lp)if(g.lap.length>b.lap.length||g.lap.length===b.lap.length&&g.t1-g.t0<b.t1-b.t0)b=g;S.w=b?mix(R.w[b.i0],R.w[b.i1],.4):R.W*c.at}S.rate=c.rate;$('rate').textContent=S.rate+'×';$('snow').min=c.snowR[0];$('snow').max=c.snowR[1];S.snowT=S.snow=c.snow;$('snow').value=c.snow;S.sunH=null;S.metric=c.metric;press(['q0','q1','q2'],'q'+S.metric);$('ico').innerHTML=ICO[R.snow?'snow':'bike'];$('ttl').textContent=c.ttl;$('sub').textContent=c.sub;$('rh').textContent=c.h;$('q2').textContent=c.qn;$('hqu').textContent=c.qu;$('attr').textContent=A.cred;
+// Orbit looks between the middle of the ride and the rider, closer to the rider on long rides
+const centre=(f,p)=>{const b=R.box,k=clamp((Math.max(b[1]-b[0],b[3]-b[2])-3500)/5500,.3,.85);return[mix(f.x,p.x,k),mix(f.z,p.z,k)]};
+function show(first){const c=R.cfg;S.w=0;S.rate=c.rate;$('rate').textContent=S.rate+'×';$('snow').min=c.snowR[0];$('snow').max=c.snowR[1];S.snowT=S.snow=c.snow;$('snow').value=c.snow;S.sunH=null;S.metric=c.metric;press(['q0','q1','q2'],'q'+S.metric);$('ico').innerHTML=ICO[R.snow?'snow':'bike'];$('ttl').textContent=c.ttl;$('sub').textContent=c.sub;$('rh').textContent=c.h;$('q2').textContent=c.qn;$('hqu').textContent=c.qu;$('attr').textContent=A.cred;
  $('omap').hidden=$('osnow').hidden=!!A.isl;$('oisl').hidden=!A.isl;$('tgho').hidden=!R.segs.some(g=>g.lap?.length>1);$('tpis').hidden=!A.pis;$('simn').textContent=R.real?(R.snow?'Runs, lifts and breaks are found from the altitude curve. Laps share the same start and finish.':'Climbed metres ignore changes under 3 m, so sensor noise does not count.'):'Sample data: the pistes, lifts and roads are real, the rider is simulated.';
- const f=frame();C.x=f.x;C.z=f.z;C.gx=null;C.y=ground(f.x,f.z);C.dist=f.d*1.3;C.goal=f.d;C.yaw=c.yaw??R.face+.55;C.pitch=R.snow?.38:.46;setCam('exp');sun=sunAt(c.t0+at(R,S.w).t*1000);sunKey='';
+ const f=frame();C.pan=0;[C.x,C.z]=centre(f,at(R,S.w));C.gx=null;C.y=ground(C.x,C.z);C.dist=f.d*1.3;C.goal=f.d;C.yaw=c.yaw??R.face+.55;C.pitch=R.snow?.38:.46;setCam('exp');sun=sunAt(c.t0+at(R,S.w).t*1000);sunKey='';
  panel();
  drawProf();hudT=0;listRides()}
 const badge=g=>({e:'#1769e0',n:'#1769e0',i:'#d8232f',a:'#16181d',x:'#16181d',f:'#c96a00'})[g.df]||{F:'#5b6b82',C:'#e0561b',D:'#1769e0',L:'#5b6b82',R:'#1769e0',I:'#5b6b82'}[g.k];
@@ -218,7 +220,7 @@ sheets.forEach(([b,p])=>{$(b).onclick=()=>sheet(b);$(p).querySelector('.x').oncl
 $('ideas').innerHTML=[['Data wall','in demo','Speed, pulse or power rises from the ground as a coloured wall, so the fast parts are the tall parts.'],['Your light','in demo','Sun and mountain shadows are calculated for the minute you were there.'],['Tilted trace','sample only','The ribbon banks with the board, turn by turn.'],['Movable snow line','in demo','Drag winter up and down the mountain.'],['Slope angle map','in demo','30, 35, 40 and 45 degree bands for reading steep ground.'],['Liquid Glass','in demo','The controls bend the landscape behind them, lit from the direction of the sun.'],['Photo and drone pins','next','Matched by capture time, shown from where you stood.'],['Lap ghosts','in demo','Every other lap of the same piste rides beside you, all starting together.'],['Your own terrain','in demo','Where map tiles are out of reach, the mountain is rebuilt from your watch’s altitude.'],['Season view','next','Every day of a winter stacked on one mountain.'],['Film export','next','The Cinema camera, saved upright or wide.']].map(a=>`<div class="idea"><b>${a[0]}</b><em>${a[1]}</em><span>${a[2]}</span></div>`).join('');
 $('play').onclick=()=>{if(!S.play&&S.w>=R.W-1)S.w=0;setPlay(!S.play)};
 const RT=[4,10,20,40,80];$('rate').onclick=()=>{S.rate=RT[(RT.indexOf(S.rate)+1)%RT.length];$('rate').textContent=S.rate+'×'};
-$('rexp').onclick=$('cexp').onclick=()=>{C.user=0;const f=frame();C.goal=f.d;C.gx=f.x;C.gz=f.z;setCam('exp')};$('rfol').onclick=$('cfol').onclick=()=>setCam('fol');$('rcin').onclick=$('ccin').onclick=()=>{setCam('cin');setPlay(true)};
+$('rexp').onclick=$('cexp').onclick=()=>{C.user=C.pan=0;C.goal=frame().d;setCam('exp')};$('rfol').onclick=$('cfol').onclick=()=>setCam('fol');$('rcin').onclick=$('ccin').onclick=()=>{setCam('cin');setPlay(true)};
 $('scrub').oninput=e=>{S.w=e.target.value/1000*R.W;hudT=0;C.snap=1};
 $('runs').onclick=e=>{const b=e.target.closest('.run');if(!b)return;S.w=R.w[R.segs[b.dataset.i].i0]+.1;hudT=0;setCam('fol');C.snap=1;setPlay(true);if(compact)sheet(null,true)};
 [0,1,2].forEach(i=>{$('m'+i).onclick=()=>{S.modeT=i;press(['m0','m1','m2'],'m'+i);$('leg').style.display=i===2?'flex':'none';$('legn').style.display=i===2?'block':'none'};$('q'+i).onclick=()=>{S.metric=i;press(['q0','q1','q2'],'q'+i);drawProf()}});
@@ -231,7 +233,7 @@ for(const t of['pointerdown','input','keydown','click','wheel'])addEventListener
 /* pointer camera: one finger orbits, two fingers zoom, twist and pan */
 const pts=new Map();let g0;
 const gest=()=>{const[a,b]=[...pts.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
-const pan=(dx,dy)=>{if(S.cam!=='exp')return;const k=C.dist*1.05/VH,s=Math.sin(C.yaw),c=Math.cos(C.yaw);C.x-=(dx*c-dy*s*-1)*k;C.z-=(-dx*s*-1*-1+dy*c)*k;C.x=clamp(C.x,-A.EI*.48,A.EI*.48);C.z=clamp(C.z,-A.EI*.48,A.EI*.48);C.gx=null};
+const pan=(dx,dy)=>{if(S.cam!=='exp')return;C.pan=1;const k=C.dist*1.05/VH,s=Math.sin(C.yaw),c=Math.cos(C.yaw);C.x-=(dx*c-dy*s*-1)*k;C.z-=(-dx*s*-1*-1+dy*c)*k;C.x=clamp(C.x,-A.EI*.48,A.EI*.48);C.z=clamp(C.z,-A.EI*.48,A.EI*.48);C.gx=null};
 const orb=(dx,dy)=>{if(S.cam==='exp'){C.yaw-=dx*.006;C.pitch=clamp(C.pitch+dy*.005,.05,1.5)}else{C.uy-=dx*.006;C.up=clamp(C.up+dy*.005,-.5,1.2)}C.idle=0};
 const zoom=k=>{if(S.cam==='exp'){C.goal=clamp((C.goal||C.dist)*k,350,30000)}else C.ud=clamp(C.ud*k,.3,8);C.idle=0};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button||e.shiftKey?1:0});if(pts.size===2)g0=gest();if(compact)sheet(null,true)};
@@ -264,7 +266,7 @@ function camera(p,dt){const bike=!R.snow,y=p.lift?Math.max(p.y,ground(p.x,p.z)):
  const q=at(R,S.w+(p.lift?9:bike?16:7)),dx=q.x-p.x,dz=q.z-p.z;if(Math.hypot(dx,dz)>2){const a=Math.atan2(-dx,-dz);let d=a-C.fyaw;d=Math.atan2(Math.sin(d),Math.cos(d));C.fyaw+=d*(cut?1:1-Math.exp(-dt*(bike?.7:.85)))}
  const e=cut||Math.hypot(C.fx-p.x,C.fz-p.z)>5000?1:1-Math.exp(-dt*5);C.fx=mix(C.fx,p.x,e);C.fz=mix(C.fz,p.z,e);C.fy=mix(C.fy,y,cut?1:1-Math.exp(-dt*3.5));
  let yaw,pit,dis,t;
- if(S.cam==='exp'){C.idle+=dt;if(!calm&&!pts.size&&S.play)C.yaw+=dt*.022*sst(2,6,C.idle);if(C.goal)C.dist=mix(C.dist,C.goal,1-Math.exp(-dt*1.6));if(C.gx!=null){C.x=mix(C.x,C.gx,1-Math.exp(-dt*2));C.z=mix(C.z,C.gz,1-Math.exp(-dt*2))}C.y=mix(C.y,ground(C.x,C.z),1-Math.exp(-dt*3));yaw=C.yaw;pit=C.pitch;dis=C.dist;t=[C.x,C.y,C.z]}
+ if(S.cam==='exp'){C.idle+=dt;if(!C.pan)[C.gx,C.gz]=centre(frame(),p);if(!calm&&!pts.size&&S.play)C.yaw+=dt*.022*sst(2,6,C.idle);if(C.goal)C.dist=mix(C.dist,C.goal,1-Math.exp(-dt*1.6));if(C.gx!=null){C.x=mix(C.x,C.gx,1-Math.exp(-dt*2));C.z=mix(C.z,C.gz,1-Math.exp(-dt*2))}C.y=mix(C.y,ground(C.x,C.z),1-Math.exp(-dt*3));yaw=C.yaw;pit=C.pitch;dis=C.dist;t=[C.x,C.y,C.z]}
  else if(S.cam==='fol'){yaw=C.fyaw+C.uy;pit=clamp((p.lift?.34:.30)+C.up,.04,1.5);dis=(bike?620:300)*C.ud*Math.min(1.35,VH/VW>1?1.2:1);t=[C.fx,C.fy+dis*.10,C.fz]}
  else{C.shotT-=dt;if(C.shotT<=0||C.shot<0){C.shot=(C.shot+1+SH.length)%SH.length;C.shotT=7.5;C.sy=C.fyaw}const s=SH[C.shot],a=7.5-C.shotT;yaw=C.sy+s[0]+s[3]*a+C.uy;pit=clamp(s[1]+C.up,.05,1.5);dis=s[2]*(bike?1.7:1)*C.ud*(1+a*.012);t=[C.fx,C.fy+dis*.06,C.fz]}
  const cp=Math.cos(pit);const EO=A.out?A.EO:A.EI*1.7;let ex=t[0]+Math.sin(yaw)*cp*dis,ez=t[2]+Math.cos(yaw)*cp*dis,ey=t[1]+Math.sin(pit)*dis;const lim=EO*.47;ex=clamp(ex,-lim,lim);ez=clamp(ez,-lim,lim);
@@ -354,9 +356,9 @@ async function open_(it,first){if(busy)return;busy=true;const ld=$('load');ld.cl
    R=build(T,{ttl:it.title,sub:it.sub,h:T.snow?'The snowboard day':'The ride',t0:raw.t0,day:midnight(raw.t0),snow:T.snow?Math.max(300,mm[0]-450):4000,snowR:[Math.floor(Math.max(0,mm[0]-900)/100)*100,T.snow?Math.ceil((mm[1]+900)/100)*100:4000],rate:T.snow?10:20,vmax:vm*1.03,qmax:T.snow?34:14,qn:T.snow?'Slope':'Gradient',qu:T.snow?'slope':'%',w:T.snow?1.5:3.2,wall:T.snow?T.ext*.07:T.ext*.055,at:T.snow?.31:.6,metric:0,fall:mo>8||mo<3?1:0});
    // names can take a while: show the mountain now and fill them in when they arrive
    if(ask&&!osm){const mine=R;ask.then(o=>{if(!o)return;keep(o);if(R!==mine||busy)return;Core.name(T,o);overlay(sc,T,o);A.cred+=' · © OpenStreetMap';panel();hudT=0;wake()})}}
-  cur=it;size();show(true);const pl=place();if(first&&pl.id===it.id&&pl.at<.98)S.w=pl.at*R.W;keepPlace();if(pane&&auto&&!document.querySelector('.sheet.open'))sheet('bride',true);C.user=0;C.px=null;rectAt=0;edgeT=0;ui();setPlay(!calm);C.snap=1;draw(performance.now(),.016);ld.classList.add('off')}
+  cur=it;size();show(true);keepPlace();if(pane&&auto&&!document.querySelector('.sheet.open'))sheet('bride',true);C.user=0;C.px=null;rectAt=0;edgeT=0;ui();setPlay(!calm);C.snap=1;draw(performance.now(),.016);ld.classList.add('off')}
  catch(e){console.error(e);say(0,String(e.message||e));setTimeout(()=>{if(R)ld.classList.add('off')},3500)}busy=false;last=performance.now()}
-const keepPlace=()=>{try{if(cur&&R)localStorage.setItem('ridgeline',JSON.stringify({id:cur.id,at:S.w/R.W}))}catch(e){}},place=()=>{try{return JSON.parse(localStorage.getItem('ridgeline'))||{}}catch(e){return{}}};
+const keepPlace=()=>{try{if(cur&&R)localStorage.setItem('ridgeline',JSON.stringify({id:cur.id}))}catch(e){}},place=()=>{try{return JSON.parse(localStorage.getItem('ridgeline'))||{}}catch(e){return{}}};
 function listRides(){$('rlist').innerHTML=LIB.map((it,i)=>`<div class="rd"><button data-i="${i}" ${it===cur?'aria-current="true"':''}><i>${ICO[it.snow?'snow':'bike']}</i><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></button>${it.own?`<button class="x del" data-d="${i}" aria-label="Remove ${esc(it.title)}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:''}</div>`).join('')}
 $('rlist').onclick=async e=>{const d=e.target.closest('[data-d]'),b=e.target.closest('[data-i]');if(d){e.stopPropagation();const it=LIB[d.dataset.d];LIB.splice(d.dataset.d,1);Core.store.del(it.id).catch(()=>{});listRides()}else if(b){sheet(null,true);const it=LIB[b.dataset.i];if(it!==cur)open_(it)}};
 const entry=(raw,x={})=>({raw,title:raw.title||raw.n,sub:day(raw.t0),snow:/ski|snow|board/i.test(raw.ty+' '+raw.n),...x});
