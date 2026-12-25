@@ -292,7 +292,7 @@ function camera(p,dt){const bike=!R.snow,y=p.lift?p.y:ride(p.x,p.z),cut=C.snap,r
 
 /* ---------- the rider's figure ---------- */
 const Fg={roll:0,pedal:0,lean:0,pit:0,w:0,n:0,last:null};
-function figure(p,dt){const d=Math.hypot(cam[0]-p.x,cam[1]-p.y,cam[2]-p.z);Fg.d=d;if(!WD||!WD.live()||d>900){Fg.n=0;return}const kind=p.lift?'lift':R.snow?'board':'bike',ds=Fg.last?Math.min(Math.hypot(p.x-Fg.last[0],p.z-Fg.last[1]),30):0,v=p.v/3.6;Fg.last=[p.x,p.z];
+function figure(p,dt){const d=Math.hypot(cam[0]-p.x,cam[1]-(p.lift?p.y:ride(p.x,p.z)),cam[2]-p.z);Fg.d=d;if(!WD||!WD.live()||d>900){Fg.n=0;return}const kind=p.lift?'lift':R.snow?'board':'bike',ds=Fg.last?Math.min(Math.hypot(p.x-Fg.last[0],p.z-Fg.last[1]),30):0,v=p.v/3.6;Fg.last=[p.x,p.z];
  const yaw=course(S.w-1,S.w+1)??C.cyaw??0,a=course(S.w-2.2,S.w-.4),b=course(S.w+.4,S.w+2.2);let k=0;if(a!=null&&b!=null&&v>1.5)k=Math.atan2(Math.sin(b-a),Math.cos(b-a))/2.4;Fg.yaw=turn(Fg.yaw??yaw,yaw,1-Math.exp(-dt*Math.max(8,S.rate*3)));
  const lean=clamp(Math.atan(-v*k/9.81)*(R.snow?1.5:1.1),-.75,.75);Fg.lean=mix(Fg.lean,p.lift?0:lean,1-Math.exp(-dt*Math.max(4,S.rate)));const s=clamp(d/42,1,3),h=.55*s,fx=-Math.sin(Fg.yaw)*h,fz=-Math.cos(Fg.yaw)*h,gf=ride(p.x+fx,p.z+fz),gb=ride(p.x-fx,p.z-fz),pt=p.lift?0:Math.atan2(gf-gb,2*h);Fg.pit=mix(Fg.pit,clamp(pt,-.7,.7),1-Math.exp(-dt*Math.max(10,S.rate*4)));
  const cap=Math.min(ds,.9);Fg.roll+=cap/.345;if(p.q>-3&&v>1)Fg.pedal+=Math.min(ds/4.4,.055)*6.2832;const y=p.lift?Math.max(p.y,ground(p.x,p.z)+9)-4:Math.max((gf+gb)/2,ride(p.x,p.z)-.05)+(R.snow?Math.abs(Math.sin(Fg.lean))*.10*s:0);
