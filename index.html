@@ -70,7 +70,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #hud::before{content:"";position:absolute;z-index:-1;inset:-110px -110px -70px -60px;background:radial-gradient(closest-side,#0a1a2e66,#0a1a2e00)}
 #hud .n{font-size:clamp(64px,13vw,96px);line-height:.95;font-weight:700;letter-spacing:-.045em}#hud .n small{font-size:20px;letter-spacing:0;font-weight:600;margin-left:6px}
 #hud .r{display:flex;gap:16px;margin-top:6px;font-size:17px;font-weight:650}#hud .r small{font-size:13px;font-weight:550;opacity:.9;margin-left:3px}
-#hud .s{margin-top:8px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:7px}
+#hud .s{max-width:min(420px,calc(100vw - 118px - var(--sl) - var(--sr,0px)));text-wrap:balance;margin-top:8px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:7px}
 #hud .s i{font-style:normal;min-width:24px;height:24px;border-radius:12px;padding:0 6px;display:grid;place-items:center;font-size:13px;text-shadow:none;background:#fff;color:#0b1220}
 .side.compact #hud .n{font-size:60px}.side.compact #hud .r{gap:12px;margin-top:3px;font-size:16px}.side.compact #hud .s{margin-top:6px}.side.compact #hud{top:calc(76px + var(--st))}
 .land.compact #hud .n{font-size:52px}
@@ -175,10 +175,12 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. Photos are not from the day of your ride, and the snow line is computed. Houses and trees stand where the map and the photos show them, but their look is drawn. So is the rider’s posture.</p>
 <h3>Map credits</h3>
 <p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo, <a href="https://basemap.at/en">basemap.at</a> or, in Hungary, <a href="https://lechnerkozpont.hu">Lechner Tudásközpont</a> 2016 through openstreetmap.hu. Buildings, roads and water: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></div></section>
-<script src="geo.js?v=9"></script>
-<script src="core.js?v=9"></script>
-<script src="garmin.js?v=9"></script>
-<script src="world.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="geo.js?v=10"></script>
+<script src="core.js?v=10"></script>
+<script src="garmin.js?v=10"></script>
+<script src="figure.js?v=10"></script>
+<script src="lifts.js?v=10"></script>
+<script src="world.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
