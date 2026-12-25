@@ -19,7 +19,7 @@ vec3 pic(sampler2D t,vec4 T,vec4 K){vec3 c=texture(t,uv*T.xy+T.zw).rgb;if(K.w>.5
 vec3 ramp(float h){vec3 a=vec3(.42,.56,.44),b=vec3(.80,.78,.60),c=vec3(.72,.60,.50),d=vec3(.93,.94,.96);float t=(h-uHr.x)/(uHr.y-uHr.x);return t<.33?mix(a,b,t*3.):t<.66?mix(b,c,t*3.-1.):mix(c,d,min(t*3.-2.,1.));}
 void main(){float dist=length(P-uCam);vec2 bu=P.xz/uBE+.5;vec4 bn=texture(uBN,bu),nt=texture(uNo,(uv*uM+1.)/(uM+2.));vec2 nx=nt.xy*2.-1.;vec3 n=normalize(vec3(nx.x,sqrt(max(1.-dot(nx,nx),.02)),nx.y));float ao=min(bn.z,nt.z*1.02);
  vec3 sc=mix(pic(uB,uBT,uBK),pic(uA,uAT,uAK),uFd);vec4 gr=uGo>.5?texture(uGr,(P.xz-uCe.xy)/uCe.z):vec4(0.);
- float gg=clamp((.40-(sc.r+sc.g)*.5)/.10,0.,1.)*smoothstep(.90,1.,sc.g/max(sc.r,.01))*smoothstep(1.2,1.,sc.b/max(sc.g,.01));float fo=mix(bn.w,max(gg*smoothstep(uFar+140.,uFar,P.y),gr.b*.55),uHi);if(uFar<1.)fo=bn.w;
+ float gg=clamp((.40-(sc.r+sc.g)*.5)/.10,0.,1.)*smoothstep(.90,1.,sc.g/max(sc.r,.01))*smoothstep(1.2,1.,sc.b/max(sc.g,.01));float fo=mix(bn.w,max(gg*smoothstep(uFar+320.,uFar-420.,P.y+(texture(uNz,P.xz/1900.).b-.5)*520.+(texture(uNz,P.xz/420.).b-.5)*260.),gr.b*.55),uHi);if(uFar<1.)fo=bn.w;
  float veg=smoothstep(-.01,.07,sc.g-max(sc.r*.985,sc.b)),road=gr.g*(1.-gr.r),wat=gr.r*smoothstep(4200.,2600.,dist);
  vec4 z1=texture(uNz,P.xz/3.1),z2=texture(uNz,P.zx/21.),z3=texture(uNz,P.xz/.93),z4=texture(uNz,P.xz/140.);float dn=exp(-dist/70.),dm=exp(-dist/480.),df=exp(-dist/2600.);
  vec3 alb=pow(sc,vec3(2.2));float lum=dot(alb,vec3(.3,.6,.1));alb=max(mix(vec3(lum),alb,1.16)*1.12,0.);
