@@ -32,7 +32,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <style>
 #gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline-offset:-4px}
 #names{position:fixed;inset:0;pointer-events:none;overflow:hidden;color:#fff}
-#names span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;text-shadow:0 0 3px #0a1526,0 1px 8px #0a1526cc;transition:opacity .3s;will-change:transform}
+#names span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;text-shadow:0 0 3px #0a1526,0 1px 8px #0a1526cc;transition:opacity .3s;will-change:transform;opacity:0}
 #names small{font-size:13px;font-weight:500;opacity:.85}
 #names .pk::before{content:"";display:block;margin:0 auto 1px;width:0;border:5px solid transparent;border-top:0;border-bottom:8px solid #fff;filter:drop-shadow(0 0 2px #0a1526)}
 #names .pk{text-align:center;line-height:1.15}
@@ -111,6 +111,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .sheet{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:var(--bot);height:min(62%,560px);border-radius:32px;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.3,1.2,.45,1),visibility 0s .5s;display:flex;flex-direction:column;z-index:5}
 .side.compact .sheet{height:calc(100% - 78px - var(--st) - var(--bot))}
 .land .sheet{left:auto;right:calc(12px + var(--sr) + var(--rail));top:calc(12px + var(--st));bottom:var(--bot);height:auto;max-height:700px;width:min(340px,calc(100% - 308px));transform:translateX(calc(100% + 140px));z-index:2}
+/* change shape at once when the phone folds, without panels sliding across */
+.flip :is(.g,.sheet){transition:none!important}
 .sheet.open{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.3,1.15,.45,1),visibility 0s}
 .pane.sh{--pane:350px}
 /* partly folded, where Safari reports the two halves: keep panels clear of the fold */
@@ -172,7 +174,7 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo or <a href="https://basemap.at/en">basemap.at</a>. Names, pistes and lifts © OpenStreetMap contributors.</p>
 <h3>The Axamer Lizum samples</h3>
 <p>Elevation: AW3D30 © JAXA, through MapLibre demo tiles. Imagery: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, relit and recoloured. Pistes, lifts and roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Winter snow is computed.</p></div></section>
-<script src="core.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="core.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
