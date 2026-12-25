@@ -10,17 +10,20 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp(
 /* ---------- shaders ---------- */
 const COMMON=`precision highp float;precision highp sampler2D;
 uniform vec3 uSun,uCam;uniform float uTime,uExp;
+uniform vec4 uWx;// cloud 0..1, murk of rain, snow or mist 0..1, wet ground 0..1, cloud drift
+float ovc(){return smoothstep(.55,.97,uWx.x);}
 vec3 skyCol(vec3 d){float el=uSun.y,day=smoothstep(-.12,.22,el);
  vec3 zen=mix(vec3(.006,.011,.035),vec3(.028,.125,.44),day),hor=mix(vec3(.018,.028,.07),vec3(.33,.53,.82),day);
  float warm=exp(-pow((el-.02)/.17,2.)),tow=dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5))*.5+.5;
  hor=mix(hor,vec3(1.05,.47,.2),warm*(.18+.72*pow(tow,3.)));zen=mix(zen,vec3(.16,.17,.42),warm*.45);
  float y=max(d.y,0.);vec3 c=mix(hor,zen,1.-exp(-y*3.6));
  float s=max(dot(d,normalize(uSun)),0.);vec3 sc=mix(vec3(1.,.45,.16),vec3(1.,.93,.8),smoothstep(0.,.4,el));
- return c+sc*(pow(s,9.)*.22+pow(s,120.)*.5)*smoothstep(-.12,.06,el);}
-vec3 sunCol(){float el=uSun.y;return mix(vec3(1.,.36,.12),vec3(1.,.93,.82),smoothstep(.0,.42,el))*smoothstep(-.02,.09,el)*3.3;}
-vec3 ambCol(){float el=uSun.y;vec3 a=mix(vec3(.035,.055,.13),vec3(.24,.41,.78),smoothstep(-.14,.3,el));return mix(a,vec3(.62,.42,.5),.45*exp(-pow((el-.02)/.13,2.)));}
+ float ov=ovc();c=mix(c,mix(vec3(.016,.020,.030),mix(vec3(.62,.66,.71),vec3(.46,.50,.56),min(y*1.6,1.)),day)*mix(1.,.68,uWx.y),ov*.94);
+ return c+sc*(pow(s,9.)*.22*(1.-ov*.75)+pow(s,120.)*.5*(1.-ov))*smoothstep(-.12,.06,el);}
+vec3 sunCol(){float el=uSun.y;return mix(vec3(1.,.36,.12),vec3(1.,.93,.82),smoothstep(.0,.42,el))*smoothstep(-.02,.09,el)*3.3*(1.-.95*ovc())*(1.-.25*smoothstep(.2,.6,uWx.x));}
+vec3 ambCol(){float el=uSun.y;vec3 a=mix(vec3(.035,.055,.13),vec3(.24,.41,.78),smoothstep(-.14,.3,el));a=mix(a,vec3(.62,.42,.5),.45*exp(-pow((el-.02)/.13,2.))*(1.-ovc()));return mix(a,mix(vec3(.05,.06,.09),vec3(.80,.85,.92),smoothstep(-.14,.3,el))*mix(1.,.80,uWx.y),ovc());}
 vec3 air(vec3 c,vec3 p){vec3 v=p-uCam;float d=length(v);v/=d;float hz=exp(-max(mix(p.y,uCam.y,.35)-600.,0.)/1500.);
- float f=1.-exp(-d*(.8e-5+1.9e-5*hz));vec3 s=skyCol(normalize(vec3(v.x,abs(v.y)*.4+.02,v.z)));return mix(c,s,clamp(f,0.,.94));}
+ float f=1.-exp(-d*(.8e-5+1.9e-5*hz+uWx.y*uWx.y*8.5e-4+ovc()*1.2e-5));vec3 s=skyCol(normalize(vec3(v.x,abs(v.y)*.4+.02,v.z)));return mix(c,s,clamp(f,0.,mix(.94,.995,uWx.y)));}
 vec3 tone(vec3 x){x*=.74*uExp;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);return pow(clamp(x,0.,1.),vec3(1./2.2));}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -70,7 +73,8 @@ void main(){vec2 p=(uv-.5)*uE;float h=H(p)+3.,m=1.;vec3 s=normalize(uSun);float 
 const skyF=F(`in vec2 uv;out vec4 o;uniform mat4 uIV;void main(){vec4 a=uIV*vec4(uv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);vec3 c=skyCol(d);
  float s=dot(d,normalize(uSun));c+=sunCol()*smoothstep(.99994,.99998,s)*8.*step(0.,d.y);
  float nt=smoothstep(-.02,-.16,uSun.y);if(nt>0.){vec2 g=vec2(atan(d.z,d.x)*180.,d.y*170.);vec2 i=floor(g);float r=h21(i);c+=nt*step(.982,r)*smoothstep(.42,.0,length(fract(g)-.5))*vec3(.8,.9,1.)*(r-.98)*42.*smoothstep(0.,.15,d.y);}
- float cl=vn(d.xz/(d.y+.13)*2.2)*.55+vn(d.xz/(d.y+.13)*5.4+7.)*.3+vn(d.xz/(d.y+.13)*13.)*.15;float ci=smoothstep(.56,.86,cl)*smoothstep(.02,.2,d.y)*.5;c=mix(c,skyCol(vec3(uSun.x,.05,uSun.z))*1.1+sunCol()*.10,ci);
+ vec2 cq=d.xz/(max(d.y,0.)+.13)+vec2(uWx.w,uWx.w*.6);float cl=vn(cq*2.2)*.55+vn(cq*5.4+7.)*.3+vn(cq*13.)*.15,cv=uWx.x<=0.?.35:uWx.x,e0=mix(.74,.20,pow(cv,.8)),ci=smoothstep(e0,e0+.30,cl)*smoothstep(.02,.2,d.y)*mix(.42,.94,cv);
+ vec3 lit=skyCol(vec3(uSun.x,.05,uSun.z))*1.1+sunCol()*.10,gr=ambCol()*mix(1.05,.72,smoothstep(.3,.8,cl));c=mix(c,mix(lit,gr,smoothstep(.45,.9,cv)),ci);
  o=vec4(tone(c),1.);}`);
 const RAMP=`vec3 heat(float t){t=clamp(t,0.,1.);vec3 a=vec3(.05,.42,1.),b=vec3(.0,.85,.95),c=vec3(1.,.84,.12),d=vec3(1.,.32,.06),e=vec3(.95,.04,.22);return t<.28?mix(a,b,t/.28):t<.55?mix(b,c,(t-.28)/.27):t<.8?mix(c,d,(t-.55)/.25):mix(d,e,(t-.8)/.2);}`;
 const ribV=V(`precision highp float;in vec3 aP;in vec2 aD;in vec4 aA;in vec4 aM;uniform mat4 uVP;uniform vec3 uCam,uQ;uniform float uW,uPx,uLean,uWall,uLift,uCap,uNear;out float s,T,m,K,D,vh;out vec3 P;
@@ -128,7 +132,7 @@ function sunAt(ms){const d=ms/864e5+2440587.5-2451545,r=Math.PI/180,g=(357.529+.
  const el=Math.asin(Math.sin(p)*Math.sin(de)+Math.cos(p)*Math.cos(de)*Math.cos(H)),az=Math.atan2(-Math.sin(H),Math.tan(de)*Math.cos(p)-Math.sin(p)*Math.cos(H));return[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)]}
 
 /* ---------- state ---------- */
-const S={w:0,play:!calm,rate:10,rates:{},cam:'exp',metric:0,wall:1,pis:1,nam:1,mode:[1,0,0],modeT:0,sunH:null,snow:900,snowT:900,gho:0};
+const S={w:0,play:!calm,rate:10,rates:{},cam:'exp',metric:0,wall:1,pis:1,nam:1,mode:[1,0,0],modeT:0,sunH:null,snow:900,snowT:900,gho:0,wx:1};
 const C={cyaw:0,x:0,y:1900,z:0,yaw:.35,pitch:.42,dist:9000,uy:0,up:0,ud:1,fx:0,fz:0,fy:0,fyaw:0,shot:0,shotT:0,idle:0};
 let WD=null,R,A={la:47,lo:11},LIB=[],W,H,dpr,ms,sc,b1,b2,b3,b4,scale=1,sunKey='',sun=[0,.5,.5],dirty=true;
 
@@ -231,6 +235,7 @@ $('runs').onclick=e=>{const b=e.target.closest('.run');if(!b)return;S.w=R.w[R.se
 [0,1,2].forEach(i=>{$('m'+i).onclick=()=>{S.modeT=i;press(['m0','m1','m2'],'m'+i);$('leg').style.display=i===2?'flex':'none';$('legn').style.display=i===2?'block':'none'};$('q'+i).onclick=()=>{S.metric=i;press(['q0','q1','q2'],'q'+i);drawProf()}});
 $('sun').oninput=e=>{S.sunH=+e.target.value;const h=Math.floor(S.sunH),m=Math.floor(S.sunH%1*60);$('suno').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
 $('snow').oninput=e=>{S.snowT=+e.target.value;hudT=0};
+$('twx').onclick=()=>{S.wx=S.wx?0:1;$('twx').setAttribute('aria-pressed',!!S.wx);const l=R&&R.wx&&S.wx&&R.wx.line!=null?Math.min(R.cfg.snow,Math.max(+$('snow').min,R.wx.line)):R?.cfg.snow;if(l!=null)$('snow').value=S.snowT=l;hudT=0;wake(1500)};
 for(const[b,k]of[['twall','wall'],['tpis','pis'],['tnam','nam'],['tgho','gho']])$(b).onclick=()=>{S[k]=S[k]?0:1;$(b).setAttribute('aria-pressed',!!S[k])};
 addEventListener('keydown',e=>{if(e.target.closest('input,button')&&e.key!=='Escape')return;if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){S.w=clamp(S.w+(e.key==='ArrowRight'?1:-1)*R.W/60,0,R.W);hudT=0;C.snap=1}else if(e.key==='Escape')sheet(null)});
 
@@ -311,7 +316,14 @@ function figure(p,dt){Fg.onL=!!p.L;const d=Math.hypot(cam[0]-p.x,cam[1]-(p.lift?
 
 /* ---------- frame ---------- */
 const inView=(m,c,r)=>{const[x,y,z]=c;for(let k=0;k<4;k++){const g=k<2?0:1,s=k&1?-1:1,a=m[3]+s*m[g],b=m[7]+s*m[4+g],d=m[11]+s*m[8+g],e=m[15]+s*m[12+g];if((a*x+b*y+d*z+e)/Math.hypot(a,b,d)<-r)return false}return m[3]*x+m[7]*y+m[11]*z+m[15]>-r};
-function common(p){gl.useProgram(p.p);p.u.uSun&&gl.uniform3fv(p.u.uSun,sun);p.u.uCam&&gl.uniform3fv(p.u.uCam,cam);p.u.uExp&&gl.uniform1f(p.u.uExp,C.exp||1)}
+// the weather as drawn now, eased so that showers come and go
+const Wx={u:[.35,0,0,0],ex:1,fall:null,on:0,k:0};
+function weather(p,dt){const w=S.wx&&R.wx,ms=S.sunH==null?R.cfg.t0+p.t*1000:R.cfg.day+S.sunH*36e5;Wx.on=w?1:0;const x=w?Weather.at(w,ms,Math.max(cam[1],0)):null,want=x?[Math.max(x.cloud,.03),Math.max(x.p>.05?clamp((x.snow?.34:.20)+x.p*(x.snow?.16:.055),0,.85):0,x.fog*.92),x.snow?x.wet*.4:x.wet]:[.35,0,0],e=Wx.k!==R?1:1-Math.exp(-dt*1.6);Wx.k=R;for(let i=0;i<3;i++)Wx.u[i]=mix(Wx.u[i],want[i],e);if(x&&!calm)Wx.u[3]=(Wx.u[3]+dt*x.wind*.00012)%50;Wx.ex=1+.30*sst(.55,.97,Wx.u[0]);const f=Wx.fall||(Wx.fall={n:0});f.n=mix(f.n,x&&x.p>.05?clamp(.25+x.p*.35,0,1):0,1-Math.exp(-dt*2));if(x){f.snow=x.snow?1:0;const a=(x.dir+180)*Math.PI/180;f.wx=Math.sin(a)*x.wind/3.6;f.wz=-Math.cos(a)*x.wind/3.6}if(f.n>.02)wake(300)}
+// put the ride's weather in place once it is known
+function setWx(w,T,sc){if(!R||!w)return;R.wx=w;const mm=minmax(T.e),mid=Weather.at(w,R.cfg.t0+T.t[T.n>>1]*1000,(mm[0]+mm[1])/2),c=mid.c-(mid.p>.3?2:0)-Math.min(3,mid.wind*.06);if(sc.se)sc.se.kit=c<8.5?2:c<14.5?1:0;WD&&WD.live()&&(WD.kitNow=sc.se.kit);
+ // fresh snow lies lower than the usual line for the month
+ if(S.wx&&w.line!=null&&w.line<R.cfg.snow){const v=Math.max(+$('snow').min,w.line);$('snow').value=S.snowT=v}$('wxl').textContent=Weather.sum(w,R.cfg.t0,R.cfg.t0+T.t[T.n-1]*1000,mm[0],mm[1])+' Hourly estimate for the area, from Open-Meteo.';$('wxl').hidden=false;if(!A.cred.includes('Open-Meteo'))$('attr').textContent=A.cred+=' · Open-Meteo';hudT=0;wake(1500)}
+function common(p){gl.useProgram(p.p);p.u.uSun&&gl.uniform3fv(p.u.uSun,sun);p.u.uCam&&gl.uniform3fv(p.u.uCam,cam);p.u.uExp&&gl.uniform1f(p.u.uExp,(C.exp||1)*Wx.ex);p.u.uWx&&gl.uniform4fv(p.u.uWx,Wx.u)}
 const tri=()=>{gl.bindVertexArray(A.nil);gl.drawArrays(gl.TRIANGLES,0,3)};
 const bk={i:null,o:null},far3=(a,b)=>!a||Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 function bake(all){if(!sunKey){bk.i=bk.o=null;sunKey='x';all=true}const jobs=[];if(far3(bk.i,sun)===true||far3(bk.i,sun)>.005)jobs.push([A.shI,A.EI,0,'i']);if(A.out&&(far3(bk.o,sun)===true||far3(bk.o,sun)>.014))jobs.push([A.shO,A.EO,1,'o']);if(!jobs.length)return;
@@ -321,7 +333,7 @@ function draw(now,dt){size();const c=R.cfg;
  if(S.play){S.w+=dt*S.rate*(Fg.onL&&(S.cam==='cls'||S.cam==='drn')?.5:1);if(S.w>=R.W){S.w=R.W;setPlay(false)}}
  S.snow=mix(S.snow,S.snowT,1-Math.exp(-dt*2.2));for(let i=0;i<3;i++)S.mode[i]=mix(S.mode[i],i===S.modeT?1:0,1-Math.exp(-dt*5));
  const p=pose(S.w),d=camera(p,dt),lv=WD&&WD.live();
- let want=sunAt(S.sunH==null?c.t0+p.t*1000:c.day+S.sunH*36e5);const sk=1-Math.exp(-dt*3);sun=sun.map((a,i)=>mix(a,want[i],Math.abs(a-want[i])<.0008?1:sk));const l=Math.hypot(...sun);sun=sun.map(a=>a/l);
+ let want=sunAt(S.sunH==null?c.t0+p.t*1000:c.day+S.sunH*36e5);const sk=1-Math.exp(-dt*3);sun=sun.map((a,i)=>mix(a,want[i],Math.abs(a-want[i])<.0008?1:sk));const l=Math.hypot(...sun);sun=sun.map(a=>a/l);weather(p,dt);
  bake();hud(p,now);
  const portrait=VH>VW,fv=(portrait?.86:.72)*(S.cam==='cls'?1.22:S.cam==='drn'?1.08:1),near=clamp(Math.min((cam[1]-ground(cam[0],cam[2]))*.12,d*.10),lv?.35:4,200);C.fov=mix(C.fov||fv,fv,1-Math.exp(-dt*4));const fov=C.fov,pr=M4.persp(fov,W/H,near,70000);
  // lift the subject above the dock
@@ -329,7 +341,7 @@ function draw(now,dt){size();const c=R.cfg;
   const dk=$('dock'),dr=rects.find(a=>a.e===dk)?.r,pn=rects.find(a=>a.big)?.r,cp=pn&&!(VW>VH),top=portrait?rects.hud.bottom*.8:50,bot=cp?pn.top:dr?dr.top:VH,rt=pn&&VW>VH?pn.left:side?VW-64:VW,k=C.px==null?1:1-Math.exp(-dt*5);C.px=mix(C.px||0,1-((portrait?0:Math.min(rects.hud.right,250)*.72)+rt)/VW,k);C.py=mix(C.py||0,cp?1-(Math.max(bot,120)/VH):1-(top+bot)/VH,k)}
  pr[8]=C.px;pr[9]=-C.py;const vp=M4.mul(pr,M4.look(cam,tgt));
  let ws=null;if(lv){figure(p,dt);const fc=[[p.x,p.z,phone?1700:2700]];if(S.play)for(const k of[8,20,40]){const q=at(R,S.w+S.rate*k);fc.push([q.x,q.z,phone?420:800])}if(d<2500)fc.push([cam[0],cam[2],600]);WD.update({cam,vp,fov,H,focus:fc,now,q:A.q||1,rush:A.rush});const near_=S.cam==='cls'||S.cam==='drn'||d<400;
-  ws={sun,cam,vp,now,time:now/1000,at:cam,snow:S.snow,mode:S.mode,wh:R.snow?1:0,hr:A.hr,shade:1,exp:C.exp||1,q:mix(.55,1,clamp((scale-.55)/.45,0,1)),see:S.cam==='cls'||S.cam==='drn'||d<60?[p.x,(p.lift?p.y:ride(p.x,p.z))+1,p.z,d]:null,grass:Fg.d<34?[p.x,p.z]:null,fig:Fg.n,w:W,h:H,lifts:A.lf&&A.lf.list.length?A.lf:null,asp:H/W,dist:d,base:[{E:A.EI,nor:A.in.nor,sh:A.shI.t,alb:A.ai},{E:A.EO,nor:A.out.nor,sh:A.shO.t,alb:A.ao}]};if(ws.lifts){A.lf.ride(p.L||null,p.ls||0);A.lf.step(ws,S.play?dt*clamp(S.rate,1,6):0)}WD.shadows(ws,near_?[p.x,ground(p.x,p.z),p.z]:tgt,near_?clamp(d*3.2,48,700):clamp(d*.5,300,1600));if(!WD.quiet)wake(300);if(WD.moved&&WD.moved!==A.mv){A.mv=WD.moved;A.todo=2}if(A.todo||S.play){const n=phone?1800:4000;if(drape(R.st,n,.12)&&A.todo)A.todo--;drape(A.pis,n>>1,.3)}}
+  ws={sun,cam,vp,now,time:now/1000,at:cam,snow:S.snow,mode:S.mode,wh:R.snow?1:0,hr:A.hr,shade:1,exp:(C.exp||1)*Wx.ex,wx:Wx.u,fall:Wx.on&&S.modeT===0?Wx.fall:null,q:mix(.55,1,clamp((scale-.55)/.45,0,1)),see:S.cam==='cls'||S.cam==='drn'||d<60?[p.x,(p.lift?p.y:ride(p.x,p.z))+1,p.z,d]:null,grass:Fg.d<34?[p.x,p.z]:null,fig:Fg.n,w:W,h:H,lifts:A.lf&&A.lf.list.length?A.lf:null,asp:H/W,dist:d,base:[{E:A.EI,nor:A.in.nor,sh:A.shI.t,alb:A.ai},{E:A.EO,nor:A.out.nor,sh:A.shO.t,alb:A.ao}]};if(ws.lifts){A.lf.ride(p.L||null,p.ls||0);A.lf.step(ws,S.play?dt*clamp(S.rate,1,6):0)}WD.shadows(ws,near_?[p.x,ground(p.x,p.z),p.z]:tgt,near_?clamp(d*3.2,48,700):clamp(d*.5,300,1600));if(!WD.quiet)wake(300);if(WD.moved&&WD.moved!==A.mv){A.mv=WD.moved;A.todo=2}if(A.todo||S.play){const n=phone?1800:4000;if(drape(R.st,n,.12)&&A.todo)A.todo--;drape(A.pis,n>>1,.3)}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,ms.f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);
  if(lv){WD.rider(ws);if(ws.lifts)A.lf.draw(ws);WD.objects(ws);WD.terrain(ws);gl.depthFunc(gl.LEQUAL);common(A.pSky);gl.uniformMatrix4fv(A.pSky.u.uIV,false,M4.inv(vp));tri();gl.depthFunc(gl.LESS);if(ws.lifts){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);A.lf.cables(ws);A.lf.draw(ws,false,true);gl.depthMask(true);gl.disable(gl.BLEND)}}else{gl.disable(gl.DEPTH_TEST);common(A.pSky);gl.uniformMatrix4fv(A.pSky.u.uIV,false,M4.inv(vp));tri();gl.enable(gl.DEPTH_TEST);const q=A.pT;common(q);gl.uniformMatrix4fv(q.u.uVP,false,vp);gl.uniform1f(q.u.uSnow,S.snow);gl.uniform3fv(q.u.uMode,S.mode);gl.uniform1f(q.u.uIsl,A.isl?1:0);gl.uniform1f(q.u.uWh,R.snow?1:0);gl.uniform1f(q.u.uAut,A.dec?R.cfg.fall:0);gl.uniform1f(q.u.uEO,A.out?A.EO:A.EI);gl.uniform2fv(q.u.uHr,A.hr);bind(q.u.uAo,4,A.ao||A.shO.t);for(const[s,a,sh,cut]of A.out?[[A.in,A.ai,A.shI,0],[A.out,A.ao,A.shO,A.EI/2-A.EO/384*1.4]]:[[A.in,A.shO.t,A.shI,0]]){bind(q.u.uG,0,s.g);bind(q.u.uAlb,1,a);bind(q.u.uNor,2,s.nor);bind(q.u.uSh,3,sh.t);gl.uniform1i(q.u.uN,s.N);gl.uniform1f(q.u.uE,s.E);gl.uniform1f(q.u.uCut,cut);gl.bindVertexArray(s.vao);let o0=-1,n0=0;for(const t of s.tiles){if(!inView(vp,t.c,t.r))continue;if(o0>=0&&o0+n0*4===t.o)n0+=t.n;else{if(n0)gl.drawElements(gl.TRIANGLES,n0,gl.UNSIGNED_INT,o0);o0=t.o;n0=t.n}}if(n0)gl.drawElements(gl.TRIANGLES,n0,gl.UNSIGNED_INT,o0)}}
@@ -340,7 +352,7 @@ function draw(now,dt){size();const c=R.cfg;
   if(S.wall&&tall>.02){gl.uniform1f(q.u.uWall,c.wall*clamp(d/3400,.07,1)*tall);gl.drawArrays(gl.TRIANGLE_STRIP,0,R.st.n)}
   gl.uniform1f(q.u.uWall,0);gl.uniform1f(q.u.uLift,lv?.06+.7*tall:.8);gl.uniform1f(q.u.uW,lw);gl.uniform1f(q.u.uPx,px*2.9);gl.uniform1f(q.u.uPass,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,R.st.n);
   gl.blendFunc(gl.ONE,gl.ONE);gl.uniform1f(q.u.uPass,1);gl.uniform1f(q.u.uLean,0);gl.uniform1f(q.u.uW,lw*(lv?mix(2.6,2.2,sst(20,200,d)):2.2));gl.uniform1f(q.u.uPx,px*9);gl.drawArrays(gl.TRIANGLE_STRIP,0,R.st.n)}
- {gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);if(lv)WD.spray(ws,Fg.sp||[],S.play?dt*Math.min(2,Math.max(1,S.rate/2)):0);const q=A.pD;common(q);gl.uniform1f(q.u.uNear,near);const da=lv&&Fg.n?sst(120,260,Fg.d):1;gl.uniformMatrix4fv(q.u.uVP,false,vp);const spot=(p)=>gl.uniform3f(q.u.uP,p.x,p.lift?Math.max(p.y,ground(p.x,p.z)+4):ride(p.x,p.z)+(lv?1:4),p.z);gl.bindVertexArray(A.nil);const me=R.segs[p.s];if(S.gho&&me.lap?.length>1){gl.disable(gl.DEPTH_TEST);const e=15;gl.uniform2f(q.u.uS,e/VW*2,e/VH*2);gl.uniform1f(q.u.uM,-1);gl.uniform1f(q.u.uA,.85);for(const o of me.lap){const tt=o.t0+p.t-me.t0;if(o===me||tt>o.t1||tt<o.t0)continue;spot(at(R,wAt(R,tt)));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}if(da>.01){spot(p);const r=27;gl.uniform2f(q.u.uS,r/VW*2,r/VH*2);gl.uniform1f(q.u.uM,p.lift?0:metric(p.i));gl.bindVertexArray(A.nil);gl.disable(gl.DEPTH_TEST);gl.uniform1f(q.u.uA,.35*da);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.DEPTH_TEST);gl.uniform1f(q.u.uA,da);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+ {gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);if(lv){gl.depthMask(false);WD.fall(ws);}if(lv)WD.spray(ws,Fg.sp||[],S.play?dt*Math.min(2,Math.max(1,S.rate/2)):0);const q=A.pD;common(q);gl.uniform1f(q.u.uNear,near);const da=lv&&Fg.n?sst(120,260,Fg.d):1;gl.uniformMatrix4fv(q.u.uVP,false,vp);const spot=(p)=>gl.uniform3f(q.u.uP,p.x,p.lift?Math.max(p.y,ground(p.x,p.z)+4):ride(p.x,p.z)+(lv?1:4),p.z);gl.bindVertexArray(A.nil);const me=R.segs[p.s];if(S.gho&&me.lap?.length>1){gl.disable(gl.DEPTH_TEST);const e=15;gl.uniform2f(q.u.uS,e/VW*2,e/VH*2);gl.uniform1f(q.u.uM,-1);gl.uniform1f(q.u.uA,.85);for(const o of me.lap){const tt=o.t0+p.t-me.t0;if(o===me||tt>o.t1||tt<o.t0)continue;spot(at(R,wAt(R,tt)));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}if(da>.01){spot(p);const r=27;gl.uniform2f(q.u.uS,r/VW*2,r/VH*2);gl.uniform1f(q.u.uM,p.lift?0:metric(p.i));gl.bindVertexArray(A.nil);gl.disable(gl.DEPTH_TEST);gl.uniform1f(q.u.uA,.35*da);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.DEPTH_TEST);gl.uniform1f(q.u.uA,da);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
  gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,sc.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
  {const q=A.pB,ps=(src,dst,x,y)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);bind(q.u.uT,0,src.t);gl.uniform2f(q.u.uD,x,y);tri()};gl.useProgram(q.p);ps(sc,b1,1.4/W,1.4/H);ps(b1,b2,1/b1.w,0);ps(b2,b1,0,1/b1.h);ps(b1,b3,.7/b1.w,.7/b1.h);for(let i=0;i<2;i++){const k=1+i*1.1;ps(b3,b4,k/b3.w,0);ps(b4,b3,0,k/b3.h)}}
@@ -384,17 +396,18 @@ function kit(se,T,t0){const h=T.e.reduce((a,b)=>a+b,0)/T.e.length,hr=new Date(t0
 const midnight=t=>new Date(t).setHours(0,0,0,0),day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 let busy=false,cur=null;
 const worldOn=()=>!/[?&]classic/.test(location.search)&&(WD=WD||World(gl,{V,F,prog,tex,bind,M4,clamp,mix,phone,wake,inView:(m,c,r)=>inView(m,c,r)})).usable();
-async function open_(it,first){if(busy)return;busy=true;const ld=$('load');ld.classList.remove('off');$('hello').hidden=true;$('prog').hidden=false;say(.01,'Opening '+it.title);await nap();
+async function open_(it,first){if(busy)return;busy=true;let late=null;const ld=$('load');ld.classList.remove('off');$('hello').hidden=true;$('prog').hidden=false;say(.01,'Opening '+it.title);await nap();
  try{{const raw=it.raw,T=Core.process(raw);let osm=raw.osm,sc=null;const ask=(osm&&(osm.v>1||!T.snow))||it.noLive?null:Core.osmFetch(T,Core.extent(T)).catch(e=>{console.info(e.message);return null});
    if(!it.noLive)try{const vt=worldOn()?fetch('https://tiles.openfreemap.org/planet').then(r=>r.json()).then(j=>{try{localStorage.setItem('ridgeline-vec',j.tiles[0])}catch(e){}return j.tiles[0]}).catch(()=>{try{return localStorage.getItem('ridgeline-vec')}catch(e){}}):null;sc=await Core.live(T,say,!!vt);sc.world=vt&&(await vt||'x');if(sc.world){for(const a of Geo.airAt(T.la0,T.lo0).slice(0,1))sc.cred.push(a.n);sc.cred.push('OpenFreeMap © OpenMapTiles')}}catch(e){console.info('Map tiles are out of reach here, using the altimeter instead.',e.message)}
    if(ask&&sc){say(.93,'Finding pistes, lifts and names');osm=await Promise.race([ask,new Promise(r=>setTimeout(r,2500,null))])||osm}const keep=o=>{raw.osm=o;if(it.own)Core.store.put({id:it.id,raw}).catch(()=>{})};if(osm&&osm!==raw.osm)keep(osm);T.osm=osm;T.l3=!!(sc&&sc.world&&T.snow&&Lifts.near(T.la0,T.lo0,.045,.065,osm?.v>1?osm.L:[]).length);
    Core.name(T,osm);say(.96,sc?'Shaping the landscape':'Rebuilding the terrain from your altimeter');await nap();
    if(!sc){const EI=Math.max(3000,T.ext*2.3),n=phone?512:1024;sc={EI,EO:EI,hi:Core.altimeter(T,EI,n),isl:true,cred:'Your own altimeter'+(osm?' · © OpenStreetMap':'')}}else sc.cred=sc.cred.join(' · ')+(osm?' · © OpenStreetMap':'');
-   dropScene();const se=season(raw.t0,T.la0);const mm=minmax(T.e);se.kit=kit(se,T,raw.t0);sc.se=se;raise(sc,T,osm);const vm=T.segs.reduce((a,g)=>'LI'.includes(g.k)?a:Math.max(a,g.v),20);
+   dropScene();const se=season(raw.t0,T.la0);const mm=minmax(T.e);se.kit=kit(se,T,raw.t0);sc.se=se;raise(sc,T,osm);const wxp=raw.wx?Promise.resolve(raw.wx):it.noLive?Promise.resolve(null):Weather.get(T.la0,T.lo0,mm[0]*.6+mm[1]*.4,raw.t0,T.t[T.n-1]).then(w=>{if(w){raw.wx=w;if(it.own)Core.store.put({id:it.id,raw}).catch(()=>{})}return w}).catch(()=>null);const wx0=await Promise.race([wxp,new Promise(r=>setTimeout(r,1200,null))]);const vm=T.segs.reduce((a,g)=>'LI'.includes(g.k)?a:Math.max(a,g.v),20);
    R=build(T,{ttl:it.title,sub:it.sub,h:T.snow?'The snowboard day':'The ride',t0:raw.t0,day:midnight(raw.t0),snow:T.snow?clamp(se.line-300,Math.max(300,mm[0]-450),Math.max(300,mm[0]-60)):Math.min(4000,Math.max(se.line,mm[1]+260)),snowR:[Math.floor(Math.max(0,mm[0]-900)/100)*100,T.snow?Math.ceil((mm[1]+900)/100)*100:4000],rate:T.snow?10:20,vmax:vm*1.03,qmax:T.snow?34:14,qn:T.snow?'Slope':'Gradient',qu:T.snow?'slope':'%',w:T.snow?1.5:3.2,wall:T.snow?T.ext*.07:T.ext*.055,at:T.snow?.31:.6,metric:0,fall:se.fall});
    // names can take a while: show the mountain now and fill them in when they arrive
+   late=()=>{$('wxl').hidden=true;if(wx0)return setWx(wx0,T,sc);const mine=R;wxp.then(w=>{if(R===mine)setWx(w,T,sc)})};
    lifts3d();if(ask&&!(osm&&osm.v>1)){const mine=R;ask.then(o=>{if(!o)return;keep(o);if(R!==mine||busy)return;Core.name(T,o);overlay(sc,T,o);R.osm=o;lifts3d();if(!A.cred.includes('OpenStreetMap'))A.cred+=' · © OpenStreetMap';panel();hudT=0;wake()})}}
-  cur=it;document.body.classList.remove('empty');size();show(true);keepPlace();if(pane&&auto&&!document.querySelector('.sheet.open'))sheet('bride',true);C.user=0;C.px=null;rectAt=0;edgeT=0;ui();setPlay(!calm);C.snap=1;A.rush=1;for(let i=0;i<6;i++){draw(performance.now(),.016);if(!WD||!WD.live())break}A.rush=0;ld.classList.add('off')}
+  cur=it;document.body.classList.remove('empty');size();show(true);if(late)late();keepPlace();if(pane&&auto&&!document.querySelector('.sheet.open'))sheet('bride',true);C.user=0;C.px=null;rectAt=0;edgeT=0;ui();setPlay(!calm);C.snap=1;A.rush=1;for(let i=0;i<6;i++){draw(performance.now(),.016);if(!WD||!WD.live())break}A.rush=0;ld.classList.add('off')}
  catch(e){console.error(e);say(0,String(e.message||e));setTimeout(()=>{if(R)ld.classList.add('off');else empty()},3500)}busy=false;last=performance.now()}
 // nothing to replay yet: a welcome instead of a map
 function empty(){sheet(null,true);if(R)dropScene();R=cur=null;VW=innerWidth;VH=innerHeight;layout();document.body.classList.add('empty');$('load').classList.remove('off');$('prog').hidden=true;$('hello').hidden=false;listRides()}

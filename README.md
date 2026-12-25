@@ -16,7 +16,11 @@ Orbit shows the whole ride, Drone flies behind the rider, Close rides along a fe
 
 ## Seasons
 
-The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears short sleeves, arm and leg warmers or winter kit depending on the usual temperature for that date, hour and height. This is a typical year, not the weather of the day.
+The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears short sleeves, arm and leg warmers or winter kit depending on the usual temperature for that date, hour and height. That is a typical year; the weather of the day comes on top.
+
+## Weather
+
+Cloud, light, rain, snowfall, wet roads, mist, fresh snow and the cyclist's kit follow the hourly weather history of the ride, from [Open-Meteo](https://open-meteo.com/). It gets the date and a position rounded to a tenth of a degree, never the track. The result is kept with the ride, so it is asked for once. Values are estimates for an area of several kilometres. Turn it off under Map and light.
 
 ## Lifts
 
@@ -36,6 +40,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `world.js`: streaming terrain and photos, houses, trees, shadows and the animated rider
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the rider, bike and snowboard; `node tools/build-models.js` rebuilds the packed models
+- `weather.js`: weather history of the ride
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
@@ -48,3 +53,4 @@ If map tiles cannot be reached, the terrain is rebuilt from the altitude recorde
 - Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2016 through the openstreetmap.hu community server
 - Buildings, roads, water and woods: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/)
 - Names, pistes, lifts and roads: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL
+- Weather: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, adapted; contains Copernicus Climate Change Service information
