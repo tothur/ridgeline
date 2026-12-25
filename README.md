@@ -10,6 +10,10 @@ Open the site in Safari, tap Share, then Add to Home Screen. It runs full screen
 
 The layout follows the window rather than the device: a side rail and slim player on a small or landscape window, such as a closed iPhone Duo, and the run list beside the mountain on a wide one, such as an open iPhone Duo.
 
+## Cameras
+
+Orbit shows the whole ride, Drone flies behind the rider, Close rides along a few metres back, and Cinema cuts between shots. Each camera keeps its own replay speed.
+
 ## Running it
 
 It is a static site with no build step. Serve the folder with any web server, for example:
@@ -20,7 +24,9 @@ It is a static site with no build step. Serve the folder with any web server, fo
 
 - `index.html`: page and interface
 - `app.js`: WebGL2 renderer, camera and controls
-- `core.js`: file import, ride analysis, map tiles
+- `core.js`: file import, ride analysis, base map
+- `world.js`: streaming terrain and photos, houses, trees, shadows and the rider
+- `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
 
@@ -29,5 +35,6 @@ If map tiles cannot be reached, the terrain is rebuilt from the altitude recorde
 ## Data credits
 
 - Live terrain: [Mapterhorn and its sources](https://mapterhorn.com/attribution)
-- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo and [basemap.at](https://basemap.at/en)
+- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2016 through the openstreetmap.hu community server
+- Buildings, roads, water and woods: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/)
 - Names, pistes, lifts and roads: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL
