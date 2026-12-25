@@ -36,12 +36,18 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #names small{font-size:13px;font-weight:500;opacity:.85}
 #names .pk::before{content:"";display:block;margin:0 auto 1px;width:0;border:5px solid transparent;border-top:0;border-bottom:8px solid #fff;filter:drop-shadow(0 0 2px #0a1526)}
 #names .pk{text-align:center;line-height:1.15}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;z-index:9;background:var(--bg);transition:opacity .7s}#load.off{opacity:0;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;z-index:9;overflow:hidden;background:linear-gradient(light-dark(#8fb3d9,#0a1220),light-dark(#d9e6f2,#1c2c44) 62%);transition:opacity .7s}#load.off{opacity:0;pointer-events:none}
 #load img{margin:0 auto;border-radius:22px;box-shadow:0 10px 30px #0a1a2e40}#load b{font-size:34px;letter-spacing:-.02em}#load i{display:block;height:6px;width:220px;margin:auto;border-radius:9px;background:var(--fill);overflow:hidden}#load i u{display:block;height:100%;width:0;background:var(--tint);border-radius:9px}
+#load>*{position:relative}#load>svg{overflow:visible;position:absolute;left:0;bottom:0;width:100%;height:42%;color:light-dark(#5f7f9f,#22364f)}
+#prog,#hello{display:grid;gap:14px}#hello p{margin:0 auto 6px;max-width:30ch;font-size:17px;text-wrap:balance}
+#hello div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#hello button{min-height:50px;min-width:190px;padding:0 22px;border-radius:25px;font-weight:650;background:light-dark(#ffffffd9,#ffffff24);box-shadow:0 2px 14px #0a1a2e24}#hello .on{background:var(--tint);color:#fff}
+/* without a map there is no GPU glass, so the panel brings its own */
+.empty :is(#btop,#tools,#camr,#dock,#hud,#names){visibility:hidden}.empty .sheet{z-index:10;background:light-dark(#eef3f8e8,#182335e8);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 12px 50px #0a1a2e40}
 </style>
 <canvas id="gl" tabindex="0" aria-label="3D terrain view. Drag to orbit, pinch or scroll to zoom."></canvas>
 <div id="names" aria-hidden="true"></div>
-<div id="load"><img src="icons/icon-192.png" width="96" height="96" alt=""><b>Ridgeline</b><span id="loadt">Loading terrain and satellite imagery</span><i><u id="bar"></u></i></div>
+<div id="load"><svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="currentColor" opacity=".35" d="M0 190 90 120l60 45L270 40l90 95 60-40 130 120 90-70 110 60L880 90l120 95v215H0z"/><path fill="currentColor" opacity=".6" d="M0 280l120-75 80 50 130-110 110 105 90-50 130 95 120-85 100 60 120-80v210H0z"/><path fill="currentColor" d="M0 345l150-55 130 40 170-75 150 80 140-50 120 40 140-60v135H0z"/></svg><img src="icons/icon-192.png" width="96" height="96" alt=""><b>Ridgeline</b><div id="prog"><span id="loadt">Getting ready</span><i><u id="bar"></u></i></div>
+<div id="hello" hidden><p>Your rides and snow days, replayed in 3D on the real landscape.</p><div><button id="hg" class="on">Connect Garmin</button><button id="hf">Open a ride file</button></div></div></div>
 
 <style>
 /* Three shapes, set as body classes by layout() in app.js:
@@ -74,12 +80,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <div id="tools" class="g">
 <button id="bride" aria-expanded="false" aria-label="Ride details"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M21 20V8"/></svg></button>
 <button id="bmap" aria-expanded="false" aria-label="Map and light"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
-<button id="binfo" aria-expanded="false" aria-label="About the concept"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button></div>
+<button id="binfo" aria-expanded="false" aria-label="About Ridgeline"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button></div>
 <div id="camr" class="g" role="group" aria-label="Camera">
 <button id="rexp" aria-pressed="true" aria-label="Orbit camera"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M17.8 2.6v3.8H14"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg></button>
 <button id="rfol" aria-pressed="false" aria-label="Follow camera"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.700l7.2 2.6 2.6 7.200z"/></svg></button>
 <button id="rcin" aria-pressed="false" aria-label="Cinema camera"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2.8"/><path d="m15 10.5 6-3.300v9.600l-6-3.3"/></svg></button></div>
-<div id="hud"><div class="n"><span id="hv">0</span><small>km/h</small></div><div class="r"><span><span id="ha">0</span><small>m</small></span><span><span id="hh">0</span><small>bpm</small></span><span><span id="hq">0</span><small id="hqu">edge</small></span></div><div class="s"><i id="hno"></i><span id="hs"></span></div></div>
+<div id="hud"><div class="n"><span id="hv">0</span><small>km/h</small></div><div class="r"><span><span id="ha">0</span><small>m</small></span><span><span id="hh">0</span><small>bpm</small></span><span><span id="hq">0</span><small id="hqu">%</small></span></div><div class="s"><i id="hno"></i><span id="hs"></span></div></div>
 
 <style>
 #dock{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:var(--bot);max-width:760px;margin-inline:auto;padding:12px 14px 10px;border-radius:32px;transition:transform .4s cubic-bezier(.3,1,.4,1),right .45s cubic-bezier(.3,1.1,.4,1),visibility 0s}
@@ -99,7 +105,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .land #dock{right:calc(12px + var(--sr) + var(--rail) + var(--pane))}
 #attr{position:absolute;left:16px;right:16px;bottom:calc(100% + 7px);font-size:12px;line-height:1.25;color:#fff;text-shadow:0 0 3px #0a1526,0 0 8px #0a1526;pointer-events:none;text-wrap:balance}
 @media(max-width:460px){#cam button{font-size:13px;padding:0 4px}#clk{width:44px;font-size:14px}#rate{min-width:42px}#ctl{gap:6px}}
-.sh.compact #dock{transform:translateY(260px);visibility:hidden;transition:transform .35s,visibility 0s .35s}
+.sh:not(.pane) #dock{transform:translateY(260px);visibility:hidden;transition:transform .35s,visibility 0s .35s}
 #tools,#camr{transition:transform .4s cubic-bezier(.3,1,.4,1),visibility 0s}
 .side.sh.compact:not(.land) :is(#tools,#camr){transform:translateX(120px);visibility:hidden;transition:transform .35s,visibility 0s .35s}
 </style>
@@ -110,11 +116,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <style>
 .sheet{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:var(--bot);height:min(62%,560px);border-radius:32px;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.3,1.2,.45,1),visibility 0s .5s;display:flex;flex-direction:column;z-index:5}
 .side.compact .sheet{height:calc(100% - 78px - var(--st) - var(--bot))}
-.land .sheet{left:auto;right:calc(12px + var(--sr) + var(--rail));top:calc(12px + var(--st));bottom:var(--bot);height:auto;max-height:700px;width:min(340px,calc(100% - 308px));transform:translateX(calc(100% + 140px));z-index:2}
+.land .sheet{left:auto;right:calc(12px + var(--sr) + var(--rail));top:calc(12px + var(--st));bottom:var(--bot);height:auto;max-height:700px;width:min(340px,calc(100% - 300px - var(--sl) - var(--sr)));transform:translateX(calc(100% + 140px));z-index:2}
 /* change shape at once when the phone folds, without panels sliding across */
 .flip :is(.g,.sheet){transition:none!important}
 .sheet.open{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.3,1.15,.45,1),visibility 0s}
 .pane.sh{--pane:350px}
+.land.sh #btop{max-width:max(200px,calc(100% - 340px - var(--rail) - 48px - var(--sl) - var(--sr)))}
 /* partly folded, where Safari reports the two halves: keep panels clear of the fold */
 @media(horizontal-viewport-segments:2){.pane .sheet{width:calc(env(viewport-segment-width 1 0,400px) - 24px - var(--rail) - var(--sr))}.pane #dock{right:auto;width:calc(env(viewport-segment-width 0 0,460px) - 24px - var(--sl))}}
 @media(vertical-viewport-segments:2){.sheet{height:calc(env(viewport-segment-height 0 1,420px) - 24px - var(--sb))}}
@@ -129,7 +136,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-size:13px;font-weight:600;white-space:nowrap}
 [hidden]{display:none!important}
 .rd{display:flex;align-items:center;gap:8px;border-top:1px solid var(--fill)}.rd>button:first-child{flex:1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;text-align:left;padding:10px 0;min-height:64px}.rd i{grid-row:span 2;width:44px;height:44px;border-radius:22px;background:var(--fill);display:grid;place-items:center}.rd b{font-weight:650;align-self:end}.rd small{font-size:13px;color:var(--soft);align-self:start}.rd [aria-current] i{background:var(--tint);color:#fff}
-#pick{width:100%;min-height:50px;border-radius:25px;background:var(--tint);color:#fff;font-weight:650;margin:4px 0 8px}#rmsg{color:var(--tint);font-weight:600}.wide{width:100%;min-height:48px;border-radius:24px;background:var(--fill);font-weight:650;margin:4px 0 8px}.wide:disabled{opacity:.5}.wide.on{background:var(--tint);color:#fff}.txt{min-height:44px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}#gform label{display:block;font-weight:600;margin:10px 0 5px}#gform input{width:100%;height:46px;border:0;border-radius:14px;padding:0 14px;font:16px/1 inherit;font-family:inherit;color:inherit;background:var(--fill);-webkit-user-select:text;user-select:text}#gform p{color:var(--soft)}
+#gmsg{font-weight:600;margin:4px 0 8px}#gmsg:empty{display:none}.soft{color:var(--soft)}.hb{display:flex;gap:8px}#rlist{margin:4px 0 14px}#rlist .rd:first-child{border-top:0}.del,.cl{flex:none;min-width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.del svg,.cl svg{width:20px;height:20px}.del[data-sure]{padding:0 14px;border-radius:22px;background:#d92d20;color:#fff;font-weight:650;font-size:14px}.wide{width:100%;min-height:48px;border-radius:24px;background:var(--fill);font-weight:650;margin:4px 0 8px}.wide:disabled{opacity:.5}.wide.on{background:var(--tint);color:#fff}.txt{min-height:44px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}#gform label{display:block;font-weight:600;margin:10px 0 5px}#gform input{width:100%;height:46px;border:0;border-radius:14px;padding:0 14px;font:16px/1 inherit;font-family:inherit;color:inherit;background:var(--fill);-webkit-user-select:text;user-select:text}#acts:has(~ #gform:not([hidden])) #gopen{display:none}#gform p{color:var(--soft)}
 .opt{margin:14px 0}.opt>label,.opt>span{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.opt output{color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums}
 .opt .seg{background:var(--fill)}.land.compact .opt .seg button{font-size:13px;padding:0 3px;min-width:0}
 .opt input[type=range]{width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:none}
@@ -141,44 +148,34 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 #leg{display:none;gap:4px;font-size:13px;margin-top:8px}#leg span{flex:1;text-align:center;border-top:8px solid;padding-top:3px}
 .idea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:9px 0;border-top:1px solid var(--fill)}.idea b{font-weight:650}.idea em{font-style:normal;font-size:13px;color:var(--soft)}.idea span{grid-column:1/-1;color:var(--soft)}
 </style>
-<section id="plist" class="g sheet" aria-label="Your rides"><header><h2>Your rides</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body"><button id="pick">Open a ride file</button><input id="file" type="file" accept=".gpx,.tcx,.fit,.zip,application/zip,application/gpx+xml,application/octet-stream,text/xml" multiple hidden><p id="rmsg" role="status"></p><p id="inst" hidden>Install it: tap Share, then <b>Add to Home Screen</b>. The installed app keeps its own ride list, so open your files there.</p><div id="rlist"></div>
-<h3>Garmin Connect</h3><button id="gopen" class="wide">Connect Garmin</button>
+<section id="plist" class="g sheet" aria-label="Your rides"><header><h2>Your rides</h2><span class="hb"><button id="gref" class="x" aria-label="Refresh from Garmin" hidden><svg class="i" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400L19.500 9M19.500 4v5h-5"/></svg></button><button class="x" data-x aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></header><div class="body">
+<div id="acts"><button id="gopen" class="wide on">Connect Garmin</button><button id="pick" class="wide">Open a ride file</button></div><input id="file" type="file" accept=".gpx,.tcx,.fit,.zip,application/zip,application/gpx+xml,application/octet-stream,text/xml" multiple hidden>
 <form id="gform" hidden autocomplete="off"><label for="gurl">Relay address</label><input id="gurl" type="url" inputmode="url" placeholder="ridgeline-garmin.example.workers.dev" autocapitalize="off" spellcheck="false" required><label for="gcode">Setup code</label><input id="gcode" type="password" autocomplete="off" required><button class="wide on">Add this device with Face ID</button><p>Your Garmin key never goes in here. It belongs only in your own relay.</p></form>
-<p id="gmsg" role="status"></p><div id="glist"></div><button id="gmore" class="wide" hidden>Show older rides</button><button id="goff" class="txt" hidden>Disconnect on this device</button><p style="margin-top:14px;color:var(--soft)">Files are read on this device and kept in this browser only. Map servers see which area you load, not your track.</p></div></section>
+<p id="gmsg" role="status"></p><div id="rlist"></div><p id="rnone" class="soft" hidden>No rides here yet.</p><button id="gmore" class="wide" hidden>Show older rides</button>
+<p id="inst" class="soft" hidden>To install, tap Share, then <b>Add to Home Screen</b>. The installed app keeps its own ride list.</p>
+<div id="foot"><button id="goff" class="txt" hidden>Disconnect Garmin on this device</button></div></div></section>
 
 <section id="pride" class="g sheet" aria-label="Ride details"><header><h2 id="rh">The day</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body"><div class="st" id="st"></div><div id="runs"></div><p id="simn" style="margin-top:14px;color:var(--soft)"></p></div></section>
 
 <section id="pmap" class="g sheet" aria-label="Map and light"><header><h2>Map and light</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
 <p id="oisl" hidden>Map tiles can’t load on this page, so the terrain is rebuilt from your own altimeter. Clear ground is where you rode; the mist is unexplored.</p><div class="opt" id="omap"><span>Map</span><div class="seg" role="group" aria-label="Map style"><button id="m0" aria-pressed="true">Satellite</button><button id="m1" aria-pressed="false">Relief</button><button id="m2" aria-pressed="false">Slope angle</button></div><div id="leg"><span style="border-color:#ffe14a">30°</span><span style="border-color:#ff9a2b">35°</span><span style="border-color:#f0352b">40°</span><span style="border-color:#8a2f9e">45°+</span></div><p id="legn" style="display:none;margin:8px 0 0;font-size:13px;color:var(--soft)">Based on 30 m terrain, which smooths out short steep pitches. Not for avalanche decisions.</p></div>
-<div class="opt"><span>Colour and height of the trace</span><div class="seg" role="group" aria-label="Trace metric"><button id="q0" aria-pressed="true">Speed</button><button id="q1" aria-pressed="false">Heart rate</button><button id="q2" aria-pressed="false">Edge angle</button></div></div>
+<div class="opt"><span>Colour and height of the trace</span><div class="seg" role="group" aria-label="Trace metric"><button id="q0" aria-pressed="true">Speed</button><button id="q1" aria-pressed="false">Heart rate</button><button id="q2" aria-pressed="false">Gradient</button></div></div>
 <div class="opt"><label for="sun">Time of day<output id="suno">Ride time</output></label><input id="sun" type="range" min="4.5" max="22" step="0.05" value="14"></div>
 <div class="opt" id="osnow"><label for="snow">Snow line<output id="snowo">1000 m</output></label><input id="snow" type="range" min="500" max="3200" step="20" value="1000"></div>
 <button class="tg" id="twall" aria-pressed="true">Data wall</button><button class="tg" id="tgho" aria-pressed="false">Lap ghosts</button><button class="tg" id="tpis" aria-pressed="true">Pistes and lifts</button><button class="tg" id="tnam" aria-pressed="true">Place names</button></div></section>
 
-<section id="pinfo" class="g sheet" aria-label="About the concept"><header><h2>The concept</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
-<p><b>Your ride becomes a place you can revisit</b>, in the light and season you rode it. A map with a line on it is only the starting point.</p>
-<h3>What sets it apart</h3><div id="ideas"></div>
-<h3>Where your rides come from</h3>
-<p><b>Garmin first.</b> The <a href="https://developer.garmin.com/gc-developer-program/personal/personal-faq/">Personal API</a> gives you your own full FIT files with a self-made key. It is for one person’s own data, so a public version needs Garmin’s business programme.</p>
-<p><b>Strava second.</b> Its API now needs a <a href="https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428">paid Strava subscription</a>, and rides may only be shown to the athlete who made them.</p>
-<p><b>Files always.</b> GPX and TCX files open here already, read on your device and never uploaded.</p>
-<h3>What the world is made of</h3>
-<p><b>Terrain:</b> <a href="https://mapterhorn.com/">Mapterhorn</a>, open elevation tiles with national laser scans where they exist and 30 m worldwide.</p>
-<p><b>Imagery:</b> national aerial photos such as <a href="https://basemap.at/en">basemap.at</a> in Austria, with Sentinel-2 as the global base.</p>
-<p><b>Resorts and roads:</b> <a href="https://openskimap.org/">OpenSkiMap</a> for pistes and lifts, OpenStreetMap for roads, surfaces and names.</p>
-<p><b>Not Google’s 3D cities:</b> photorealistic tiles are <a href="https://developers.google.com/maps/comms/eea/map-tiles">refused for EEA billing accounts</a>.</p>
-<h3>From file to film</h3>
-<p>Read the file, smooth the GPS, split lifts from runs, match each piece to its piste or road, blend barometer and terrain height, then draw.</p>
-<h3>Build order</h3>
-<p><b>Built:</b> file import, live terrain, piste matching, lap ghosts. <b>Next:</b> Garmin sync and photo pins. <b>Then:</b> season view and film export.</p>
-<h3>Known limit</h3>
-<p>Edge angle in the samples is simulated. One GPS point a second is too coarse to measure a carve, so the real feature needs motion data from a watch or phone.</p>
-<h3>Live map credits</h3>
-<p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo or <a href="https://basemap.at/en">basemap.at</a>. Names, pistes and lifts © OpenStreetMap contributors.</p>
-<h3>The Axamer Lizum samples</h3>
-<p>Elevation: AW3D30 © JAXA, through MapLibre demo tiles. Imagery: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, relit and recoloured. Pistes, lifts and roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Winter snow is computed.</p></div></section>
-<script src="core.js?v=7"></script>
-<script src="garmin.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<section id="pinfo" class="g sheet" aria-label="About Ridgeline"><header><h2>About</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
+<p>Ridgeline replays your rides and snow days in 3D, in the light of the hour you were there.</p>
+<h3>Getting around</h3>
+<p>Drag to orbit. Pinch to zoom, twist to turn. Double-tap to follow the rider. Tap a run or climb in the ride details to jump to it.</p>
+<h3>Your data</h3>
+<p>Ride files are read and kept on this device. Garmin rides come through your own private relay, which passes on rides and snow days only. Map servers see which area you load, not your track.</p>
+<h3>How exact it is</h3>
+<p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. Imagery is a cloud-free composite, not the day of your ride, and the snow line is computed.</p>
+<h3>Map credits</h3>
+<p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo or <a href="https://basemap.at/en">basemap.at</a>. Names, pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></div></section>
+<script src="core.js?v=8"></script>
+<script src="garmin.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
