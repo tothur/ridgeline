@@ -83,7 +83,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <button id="binfo" aria-expanded="false" aria-label="About Ridgeline"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5v.1"/></svg></button></div>
 <div id="camr" class="g" role="group" aria-label="Camera">
 <button id="rexp" aria-pressed="true" aria-label="Orbit camera"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M17.8 2.6v3.8H14"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg></button>
-<button id="rfol" aria-pressed="false" aria-label="Follow camera"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.700l7.2 2.6 2.6 7.200z"/></svg></button>
+<button id="rdrn" aria-pressed="false" aria-label="Drone camera"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.700"/><circle cx="19" cy="6" r="2.700"/><circle cx="5" cy="18" r="2.700"/><circle cx="19" cy="18" r="2.700"/><path d="m7 8 2.500 2.200M17 8l-2.500 2.200M7 16l2.500-2.200M17 16l-2.500-2.200"/><rect x="9" y="9.500" width="6" height="5" rx="1.700"/></svg></button>
+<button id="rcls" aria-pressed="false" aria-label="Close camera"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="3.300"/><path d="M5.500 19.500c.5-4 3-6.300 6.500-6.300s6 2.300 6.500 6.300"/></svg></button>
 <button id="rcin" aria-pressed="false" aria-label="Cinema camera"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="12.5" height="11" rx="2.8"/><path d="m15 10.5 6-3.300v9.600l-6-3.3"/></svg></button></div>
 <div id="hud"><div class="n"><span id="hv">0</span><small>km/h</small></div><div class="r"><span><span id="ha">0</span><small>m</small></span><span><span id="hh">0</span><small>bpm</small></span><span><span id="hq">0</span><small id="hqu">%</small></span></div><div class="s"><i id="hno"></i><span id="hs"></span></div></div>
 
@@ -95,7 +96,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #play{width:50px;height:50px;border-radius:25px;background:var(--tint);color:#fff;display:grid;place-items:center;flex:none}#play svg{width:24px;height:24px;fill:currentColor;stroke:none}
 #clk{font-variant-numeric:tabular-nums;font-weight:650;line-height:1.15;flex:none;width:52px}#clk small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
 #rate{min-width:48px;height:44px;border-radius:22px;background:var(--fill);font-weight:650;font-size:14px;flex:none;font-variant-numeric:tabular-nums}
-#cam{margin-left:auto;background:var(--fill);flex:0 1 330px}#cam button{padding:0 8px}
+#cam{margin-left:auto;background:var(--fill);flex:0 1 380px}#cam button{padding:0 8px}
 /* one slim row where height is precious: play, profile, then clock over speed */
 .side #dock{display:grid;grid-template-columns:auto minmax(0,1fr) 54px;gap:0 10px;align-items:center;padding:8px;border-radius:33px}
 .side #ctl{display:contents}.side #cam{display:none}
@@ -111,7 +112,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 </style>
 <div id="dock" class="g"><div id="attr">© JAXA · Sentinel-2 cloudless by EOX · © OpenStreetMap</div><div id="prof"><canvas id="pc"></canvas><input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in ride"></div>
 <div id="ctl"><button id="play" aria-label="Play"></button><div id="clk"><span id="ct">00:00</span><small id="cd">0:00</small></div><button id="rate" aria-label="Playback speed">10×</button>
-<div id="cam" class="seg" role="group" aria-label="Camera"><button id="cexp" aria-pressed="true">Orbit</button><button id="cfol" aria-pressed="false">Follow</button><button id="ccin" aria-pressed="false">Cinema</button></div></div></div>
+<div id="cam" class="seg" role="group" aria-label="Camera"><button id="cexp" aria-pressed="true">Orbit</button><button id="cdrn" aria-pressed="false">Drone</button><button id="ccls" aria-pressed="false">Close</button><button id="ccin" aria-pressed="false">Cinema</button></div></div></div>
 
 <style>
 .sheet{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:var(--bot);height:min(62%,560px);border-radius:32px;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.3,1.2,.45,1),visibility 0s .5s;display:flex;flex-direction:column;z-index:5}
@@ -167,15 +168,17 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <section id="pinfo" class="g sheet" aria-label="About Ridgeline"><header><h2>About</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
 <p>Ridgeline replays your rides and snow days in 3D, in the light of the hour you were there.</p>
 <h3>Getting around</h3>
-<p>Drag to orbit. Pinch to zoom, twist to turn. Double-tap to follow the rider. Tap a run or climb in the ride details to jump to it.</p>
+<p>Drag to orbit. Pinch to zoom, twist to turn. Double-tap to send the drone after the rider, or pick Close to ride along. Tap a run or climb in the ride details to jump to it.</p>
 <h3>Your data</h3>
 <p>Ride files are read and kept on this device. Garmin rides come through your own private relay, which passes on rides and snow days only. Map servers see which area you load, not your track.</p>
 <h3>How exact it is</h3>
-<p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. Imagery is a cloud-free composite, not the day of your ride, and the snow line is computed.</p>
+<p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. Photos are not from the day of your ride, and the snow line is computed. Houses and trees stand where the map and the photos show them, but their look is drawn. So is the rider’s posture.</p>
 <h3>Map credits</h3>
-<p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo or <a href="https://basemap.at/en">basemap.at</a>. Names, pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></div></section>
-<script src="core.js?v=8"></script>
-<script src="garmin.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo, <a href="https://basemap.at/en">basemap.at</a> or, in Hungary, <a href="https://lechnerkozpont.hu">Lechner Tudásközpont</a> 2016 through openstreetmap.hu. Buildings, roads and water: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></div></section>
+<script src="geo.js?v=9"></script>
+<script src="core.js?v=9"></script>
+<script src="garmin.js?v=9"></script>
+<script src="world.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
