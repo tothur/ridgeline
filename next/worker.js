@@ -1,5 +1,5 @@
 // Background builder: decodes terrain, and turns one map square at a time into houses, trees and a ground map.
-importScripts('geo.js?v=1798215374');
+importScripts('geo.js?v=1798215477');
 let W = null; const dem = new Map(), vec = new Map(), CZ = 15;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t;
 const cv = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
