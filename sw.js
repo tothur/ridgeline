@@ -1,6 +1,6 @@
-// Ridgeline offline support. The page is fetched fresh when online; versioned scripts, sample data and map tiles come from the cache.
-const SHELL = 'ridgeline-shell-v7', TILES = 'ridgeline-tiles-v1', MAX_TILES = 2400;
-const CORE = ['./', './app.js?v=7', './core.js?v=7', './garmin.js?v=7', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png', './data/library.json'];
+// Ridgeline offline support. The page is fetched fresh when online; versioned scripts and map tiles come from the cache.
+const SHELL = 'ridgeline-shell-v8', TILES = 'ridgeline-tiles-v1', MAX_TILES = 2400;
+const CORE = ['./', './app.js?v=8', './core.js?v=8', './garmin.js?v=8', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 const MAPS = /^https:\/\/(tiles\.mapterhorn\.com|tiles\.maps\.eox\.at|wmts\.geo\.admin\.ch|mapsneu\.wien\.gv\.at)\//;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
