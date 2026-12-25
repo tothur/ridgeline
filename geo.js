@@ -66,7 +66,7 @@ const Geo = (() => {
     { n: 'basemap.at', max: 19, box: [46.37, 9.53, 49.02, 17.16], u: 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg' }];
   const S2 = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', url = (u, z, x, y) => u.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   const airAt = (la, lo) => AIR.filter(a => la > a.box[0] && la < a.box[2] && lo > a.box[1] && lo < a.box[3]);
-  async function img(u, ms = 20000) { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) return r.status === 404 || r.status === 204 ? 404 : null; return await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { return null; } finally { clearTimeout(k); } }
+  async function img(u, ms = 20000) { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) return r.status === 404 || r.status === 204 ? 404 : null; const b = await r.blob(); return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).catch(() => createImageBitmap(b)); } catch (e) { return null; } finally { clearTimeout(k); } }
   return { mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
 })();
 if (typeof module !== 'undefined') module.exports = Geo;

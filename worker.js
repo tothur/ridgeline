@@ -30,8 +30,8 @@ const lin = v => (v / 255) ** 2.2, rgb = (a, k = 1) => a.map(v => clamp(Math.rou
 const WALLS = [[.60, .54, .43], [.62, .58, .50], [.56, .47, .32], [.52, .44, .35], [.66, .64, .60], [.44, .41, .38], [.62, .47, .30], [.52, .53, .50]], WOOD = [[.23, .125, .06], [.30, .17, .085], [.17, .10, .055], [.42, .28, .16]];
 
 async function cell(cx, cy) {
-  const [vt, H, pic] = await Promise.all([vector(cx >> 1, cy >> 1), relief(cx, cy), picture(cx, cy)]); if (!H || vt === null) return null;
-  const L = W.S / 2 ** CZ, ox = (cx & 1), oy = (cy & 1), N = 512; let seed = (cx * 7919 + cy * 104729) % 2147483647 || 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const [vt0, H, pic] = await Promise.all([vector(cx >> 1, cy >> 1), relief(cx, cy), picture(cx, cy)]); if (!H || (vt0 === null && W.vec !== 'x')) return null;
+  const vt = vt0 || {}, L = W.S / 2 ** CZ, ox = (cx & 1), oy = (cy & 1), N = 512; let seed = (cx * 7919 + cy * 104729) % 2147483647 || 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   // tile units to square units: 0..1
   const U = (l, v) => v / l.ext * 2 - ox, Vv = (l, v) => v / l.ext * 2 - oy;
   /* ground map: red water, green roads and the rider's own line, blue woods */
