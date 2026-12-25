@@ -14,6 +14,10 @@ The layout follows the window rather than the device: a side rail and slim playe
 
 Orbit shows the whole ride, Drone flies behind the rider, Close rides along a few metres back, and Cinema cuts between shots. Each camera keeps its own replay speed.
 
+## Lifts
+
+Gondolas, tricable gondolas, funitels, cable cars, chairs (with or without bubbles), T-bars and platters each have their own towers, cables and cabins, and the rider sits, stands or is towed on the lift actually used. Kitzsteinhorn, Maiskogel, Grindelwald First and Kleine Scheidegg–Männlichen use a hand-checked list with real tower positions. Elsewhere the type comes from OpenStreetMap.
+
 ## Running it
 
 It is a static site with no build step. Serve the folder with any web server, for example:
@@ -25,7 +29,9 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `index.html`: page and interface
 - `app.js`: WebGL2 renderer, camera and controls
 - `core.js`: file import, ride analysis, base map
-- `world.js`: streaming terrain and photos, houses, trees, shadows and the rider
+- `world.js`: streaming terrain and photos, houses, trees, shadows and the animated rider
+- `lifts.js`: lift lists, towers, cables, cabins and chairs
+- `figure.js`, `models/`: the rider, bike and snowboard; `node tools/build-models.js` rebuilds the packed models
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
