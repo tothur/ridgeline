@@ -273,7 +273,7 @@ const pose=w=>{const m=at(R,w);if(!m.lift||!R.lL)return m;const i=m.i,k=R.lL[i];
  // cabins and chairs hang from the rope; on a drag lift you stand on the snow under it
  return{...m,x:o.x+(t?Math.cos(o.a)*.85:0),z:o.z+(t?Math.sin(o.a)*.85:0),y:t?m.y:o.y+(L.t==='chr'||L.t==='chf'||L.t==='mix'?Lifts.SEAT:.46-L.hang),lift:!t,tow:t,L,ls:s,la:o.a}};
 // which lift was each recorded climb on, and how far up it
-function lifts3d(){if(!R||!R.snow||!WD||!WD.live())return;const d=A.EI/2,la=d/111320,osm=(R.osm||cur?.raw.osm)?.L;A.lf=A.lf||Lifts.engine(gl,{...WD.kit,phone,ground:(x,z)=>base0(x,z),ride});A.lf.set(Lifts.near(R.la0,R.lo0,la,la/Math.cos(R.la0*Math.PI/180),osm),R.proj,base0);const N=A.lf.list;R.lL=new Int16Array(R.n).fill(-1);R.lS=new Float32Array(R.n);if(!N.length){R.lL=null;return}
+function lifts3d(){if(!R||!R.snow||!WD||!WD.live())return;const d=A.EI/2,la=d/111320,osm=(R.osm||cur?.raw.osm)?.L;A.lf=A.lf||Lifts.engine(gl,{...WD.kit,phone,ground:(x,z)=>base0(x,z),ride});A.lf.set(Lifts.near(R.la0,R.lo0,la,la/Math.cos(R.la0*Math.PI/180),osm),R.proj,base0);const N=A.lf.list;R.lL=new Int16Array(R.n).fill(-1);R.lS=new Float32Array(R.n);if(!N.length){R.lL=null;return}if(!A.cred.includes('OpenStreetMap'))$('attr').textContent=A.cred+=' · © OpenStreetMap';
  for(const g of R.segs){if(g.k!=='L'||g.i0<0)continue;const n=g.i1-g.i0+1,b=new Int16Array(n).fill(-1),cand=N.map((L,i)=>[L,i]).filter(([L])=>{for(let i=g.i0;i<=g.i1;i+=Math.max(1,n>>4))if(Lifts.locate(L,R.x[i],R.z[i])[0]<70)return 1});if(!cand.length)continue;
   for(let i=0;i<n;i++){let bd=55;for(const[L,k]of cand){let e=0,c=0;for(const o of[-12,0,12]){const j=clamp(g.i0+i+o,g.i0,g.i1);e+=Lifts.locate(L,R.x[j],R.z[j])[0];c++}e/=c;if(e<bd){bd=e;b[i]=k}}}
   const cnt=new Map();for(let i=0;i<n;i++){const m=new Map();for(let j=Math.max(0,i-20);j<=Math.min(n-1,i+20);j++)m.set(b[j],(m.get(b[j])||0)+1);const w=[...m].sort((p,q)=>q[1]-p[1])[0][0];R.lL[g.i0+i]=w;if(w>=0)cnt.set(w,(cnt.get(w)||0)+1)}
@@ -287,7 +287,7 @@ const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 function camera(p,dt){const bike=!R.snow,y=p.lift?p.y:ride(p.x,p.z),cut=C.snap,rt=Math.max(1,S.play?S.rate:1),ez=k=>cut?1:1-Math.exp(-dt*k);C.snap=0;
  {const c=course(S.w-(p.lift?9:3),S.w+(p.lift?9:bike?9:6));if(c!=null)C.fyaw=turn(C.fyaw,c,ez(.45*Math.max(1.6,rt/2.5)))}
  {const c=course(S.w-(bike?2.2:1.6),S.w+(bike?1.4:1.2));if(c!=null)C.cyaw=turn(C.cyaw||0,c,ez(Math.min(9,2.2*Math.max(1,rt/2))))}
- const far=cut||Math.hypot(C.fx-p.x,C.fz-p.z)>5000,e=far?1:1-Math.exp(-dt*Math.max(5,rt*.9)),tight=S.cam==='cls'||S.cam==='drn';C.fx=tight?p.x:mix(C.fx,p.x,e);C.fz=tight?p.z:mix(C.fz,p.z,e);C.fy=far?y:mix(C.fy,y,1-Math.exp(-dt*(tight?Math.max(9,rt*2.5):3.5)));C.tm=(C.tm||0)+dt;
+ const far=cut||Math.hypot(C.fx-p.x,C.fz-p.z)>5000,e=far?1:1-Math.exp(-dt*Math.max(5,rt*.9)),tight=S.cam==='cls'||S.cam==='drn';C.fx=tight?p.x:mix(C.fx,p.x,e);C.fz=tight?p.z:mix(C.fz,p.z,e);C.fy=far?y:mix(C.fy,y,1-Math.exp(-dt*(tight?Math.max(9,rt*2.5):3.5)));if(tight)C.fy=clamp(C.fy,y-.45,y+.45);C.tm=(C.tm||0)+dt;
  let yaw,pit,dis,t,clr=35,mar=12;
  // woods around the rider: the drone looks down more steeply, and the eye adapts to the shade
  {let n=0;if(lvw())for(const[u,v]of[[0,0],[22,0],[-22,0],[0,22],[0,-22]])n+=Math.abs(WD.top(p.x+u,p.z+v)-16)<.1?.2:0;C.wd=mix(C.wd||0,n,ez(.6))}C.exp=mix(C.exp||1,S.cam==='cls'?1+C.wd*.85:S.cam==='drn'?1+C.wd*.6:1,ez(1.5));
@@ -302,7 +302,7 @@ function camera(p,dt){const bike=!R.snow,y=p.lift?p.y:ride(p.x,p.z),cut=C.snap,r
 
 /* ---------- the rider's figure ---------- */
 const Fg={roll:0,pedal:0,lean:0,pit:0,w:0,n:0,last:null};
-function figure(p,dt){const d=Math.hypot(cam[0]-p.x,cam[1]-(p.lift?p.y:ride(p.x,p.z)),cam[2]-p.z);Fg.d=d;if(!WD||!WD.live()||d>900){Fg.n=0;return}const LT=p.L?.t,ch=LT==='chr'||LT==='chf'||LT==='mix',kind=p.tow?'tow':p.L?(ch?'seat':'cabin'):p.lift?'lift':R.snow?'board':'bike',ds=Fg.last?Math.min(Math.hypot(p.x-Fg.last[0],p.z-Fg.last[1]),30):0,v=p.v/3.6;Fg.last=[p.x,p.z];
+function figure(p,dt){Fg.onL=!!p.L;const d=Math.hypot(cam[0]-p.x,cam[1]-(p.lift?p.y:ride(p.x,p.z)),cam[2]-p.z);Fg.d=d;if(!WD||!WD.live()||d>900){Fg.n=0;return}const LT=p.L?.t,ch=LT==='chr'||LT==='chf'||LT==='mix',kind=p.tow?'tow':p.L?(ch?'seat':'cabin'):p.lift?'lift':R.snow?'board':'bike',ds=Fg.last?Math.min(Math.hypot(p.x-Fg.last[0],p.z-Fg.last[1]),30):0,v=p.v/3.6;Fg.last=[p.x,p.z];
  const yaw=course(S.w-1,S.w+1)??C.cyaw??0,a=course(S.w-2.2,S.w-.4),b=course(S.w+.4,S.w+2.2);let k=0;if(a!=null&&b!=null&&v>1.5)k=Math.atan2(Math.sin(b-a),Math.cos(b-a))/2.4;Fg.yaw=turn(Fg.yaw??yaw,yaw,1-Math.exp(-dt*Math.max(8,S.rate*3)));
  const lean=clamp(Math.atan(-v*k/9.81)*(R.snow?1.5:1.1),-.75,.75);Fg.lean=mix(Fg.lean,p.lift?0:lean,1-Math.exp(-dt*Math.max(4,S.rate)));const s=p.L?1:clamp(d/42,1,3),h=.55*s,fx=-Math.sin(Fg.yaw)*h,fz=-Math.cos(Fg.yaw)*h,gf=ride(p.x+fx,p.z+fz),gb=ride(p.x-fx,p.z-fz),pt=p.lift?0:Math.atan2(gf-gb,2*h);Fg.pit=mix(Fg.pit,clamp(pt,-.7,.7),1-Math.exp(-dt*Math.max(10,S.rate*4)));
  const cap=Math.min(ds,.9);Fg.roll+=cap/.345;if(p.q>-3&&v>1)Fg.pedal+=Math.min(ds/4.4,.055)*6.2832;if(p.L&&!p.tow){Fg.yaw=Math.atan2(-Math.cos(p.la),-Math.sin(p.la));Fg.lean=0;Fg.pit=0}const zo=p.L&&!p.tow?(ch?(p.L.c%2?0:.25):-.38):0,y=p.L&&!p.tow?p.y:p.lift?Math.max(p.y,ground(p.x,p.z)+9)-4:Math.max((gf+gb)/2,ride(p.x,p.z)-.05)+(R.snow?Math.abs(Math.sin(Fg.lean))*.10*s:0);
@@ -318,7 +318,7 @@ function bake(all){if(!sunKey){bk.i=bk.o=null;sunKey='x';all=true}const jobs=[];
  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const p=A.pSh;common(p);bind(p.u.uHi,0,A.in.hl);bind(p.u.uHo,1,(A.out||A.in).hl);gl.uniform1f(p.u.uEI,A.EI);gl.uniform1f(p.u.uEO,A.out?A.EO:A.EI);gl.uniform1f(p.u.uTop,A.top);for(const[f,E,o,k]of all?jobs:jobs.slice(0,1)){gl.bindFramebuffer(gl.FRAMEBUFFER,f.f);gl.viewport(0,0,f.w,f.h);gl.uniform1f(p.u.uE,E);gl.uniform1f(p.u.uOut,o);tri();bk[k]=[...sun]}}
 const ICO={snow:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M12 6l-2.5-2M12 6l2.5-2M12 18l-2.5 2M12 18l2.5 2"/></svg>',bike:'<svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.8"/><circle cx="18.5" cy="16.5" r="3.8"/><path d="M5.5 16.5 9 9h7l2.5 7.5M9 9l3.5 7.5L16 9M9 9 8 6.5H6.2M16 9l-.8-3H18"/></svg>'};
 function draw(now,dt){size();const c=R.cfg;
- if(S.play){S.w+=dt*S.rate;if(S.w>=R.W){S.w=R.W;setPlay(false)}}
+ if(S.play){S.w+=dt*S.rate*(Fg.onL&&(S.cam==='cls'||S.cam==='drn')?.5:1);if(S.w>=R.W){S.w=R.W;setPlay(false)}}
  S.snow=mix(S.snow,S.snowT,1-Math.exp(-dt*2.2));for(let i=0;i<3;i++)S.mode[i]=mix(S.mode[i],i===S.modeT?1:0,1-Math.exp(-dt*5));
  const p=pose(S.w),d=camera(p,dt),lv=WD&&WD.live();
  let want=sunAt(S.sunH==null?c.t0+p.t*1000:c.day+S.sunH*36e5);const sk=1-Math.exp(-dt*3);sun=sun.map((a,i)=>mix(a,want[i],Math.abs(a-want[i])<.0008?1:sk));const l=Math.hypot(...sun);sun=sun.map(a=>a/l);
