@@ -51,6 +51,25 @@ const Geo = (() => {
     for (let j = 0; j < h; j++) { const y = Y + j, ty = Math.floor(y / 512); let last = null, lt = 1e9; for (let i = 0; i < w; i++) { const x = X + i, tx = Math.floor(x / 512); if (tx !== lt) { lt = tx; last = tx === cx && ty === cy ? main : get(z, tx, ty); } o[j * w + i] = last ? last[(y - ty * 512) * 512 + x - tx * 512] : main[Math.min(511, Math.max(0, y - cy * 512)) * 512 + Math.min(511, Math.max(0, x - cx * 512))]; } }
     return o;
   }
+  // Radar terrain sees rooftops. In flat, built-up country this finds the ground between them: bumps narrower than a few hundred metres go,
+  // slopes and real hills stay. h is w x v samples, m metres apart.
+  function bare(h, w, v, m) {
+    const N = w * v, dq = new Int32Array(Math.max(w, v) + 8);
+    // running minimum (s = 1) or maximum (s = -1) over 2r + 1 samples, along rows then columns
+    const pass = (a, r, s) => { const o = new Float32Array(N); let src = a; for (const [n, k, st, ln] of [[v, w, 1, w], [w, v, w, 1]]) { const d = src === a ? new Float32Array(N) : o; for (let q = 0; q < n; q++) { const b = q * ln; let hd = 0, tl = 0; for (let i = 0; i < k + r; i++) { if (i < k) { const x = src[b + i * st] * s; while (tl > hd && src[b + dq[tl - 1] * st] * s >= x) tl--; dq[tl++] = i; } while (dq[hd] < i - 2 * r) hd++; if (i >= r) d[b + (i - r) * st] = src[b + dq[hd] * st]; } } src = d; } return src; };
+    // two box passes stand in for a soft blur
+    const blur = (a, r) => { let src = a; if (r < 1) return a; for (let q = 0; q < 2; q++) for (const [n, k, st, ln] of [[v, w, 1, w], [w, v, w, 1]]) { const d = new Float32Array(N); for (let c = 0; c < n; c++) { const b = c * ln, g = i => src[b + (i < 0 ? 0 : i >= k ? k - 1 : i) * st]; let s = 0; for (let i = -r; i <= r; i++) s += g(i); for (let i = 0; i < k; i++) { d[b + i * st] = s / (2 * r + 1); s += g(i + r + 1) - g(i - r); } } src = d; } return src; };
+    const px = R => Math.max(1, Math.round(R / m)), soft = blur(h, px(60)), sl = new Float32Array(N), far = blur(h, px(130));
+    for (let j = 0; j < v; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = far[k + (i < w - 1 ? 1 : 0)] - far[k - (i ? 1 : 0)], y = far[k + (j < v - 1 ? w : 0)] - far[k - (j ? w : 0)]; sl[k] = Math.max(0, Math.hypot(x, y) / (2 * m) - .035); }
+    const steep = blur(pass(sl, px(120), -1), px(60)); let z = h;
+    { const o = pass(pass(soft, px(340), 1), px(340), -1), t = new Float32Array(N); for (let k = 0; k < N; k++) t[k] = soft[k] - o[k]; const T = blur(pass(t, px(200), -1), px(110)); for (let k = 0; k < N; k++) { const u = (T[k] - 27) / 14; steep[k] = steep[k] * 2.2 + (u > 0 ? Math.min(u, 1) : 0); } }
+    for (const R of [50, 90, 150, 215]) { const r = px(R), o = pass(pass(z, r, 1), r, -1), d = new Float32Array(N); for (let k = 0; k < N; k++) d[k] = Math.min(z[k], o[k] + .6 + steep[k] * r * m); z = d; }
+    // soften only where something was taken away
+    const g = blur(blur(z, px(90)), px(90)), ch = new Float32Array(N); for (let k = 0; k < N; k++) ch[k] = Math.min(1, (h[k] - z[k]) / 5); const c = blur(ch, px(40)), out = new Float32Array(N); for (let k = 0; k < N; k++) { const f = Math.min(1, c[k] * 1.5); out[k] = z[k] + (g[k] - z[k]) * f; } return out;
+  }
+  // the filter needs surroundings: w x h window around tile (x, y) from get(x, y), filtered, then cut back to the tile
+  function bareTile(get, z, x, y, la) { const P = 72, n = 512 + 2 * P, a = win((q, tx, ty) => get(tx, ty), z, x * 512 - P, y * 512 - P, n), o = new Float32Array(262144); if (!a) return null; const b = bare(a, n, n, 40075016 / 2 ** z / 512 * Math.cos(la * Math.PI / 180)); for (let j = 0; j < 512; j++) o.set(b.subarray((j + P) * n + P, (j + P) * n + P + 512), j * 512); return o; }
+  const HU = [45.73, 16.11, 48.59, 22.9], inHu = (la, lo) => la > HU[0] && la < HU[2] && lo > HU[1] && lo < HU[3];
   // n x m smooth samples (cubic B-spline) at pixel positions X0 + i * st
   function spline(get, z, X0, Y0, st, n) {
     const bx = Math.floor(X0) - 1, by = Math.floor(Y0) - 1, w = Math.ceil(st * (n - 1)) + 5, a = win(get, z, bx, by, w); if (!a) return null;
@@ -62,11 +81,13 @@ const Geo = (() => {
   /* ---------- pictures ---------- */
   const AIR = [
     { n: 'swisstopo', max: 19, box: [45.82, 5.95, 47.81, 10.49], u: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg' },
-    { n: 'Lechner Tudásközpont 2016, openstreetmap.hu', max: 18, box: [45.73, 16.11, 48.59, 22.9], u: 'https://orto1.tile.openstreetmap.hu/fomi_2016/{z}/{x}/{y}.webp' },
+    // 2016 covers the middle of the country, 2015 all of it
+    { n: 'Lechner Tudásközpont 2015–2016, openstreetmap.hu', max: 18, box: [45.73, 16.11, 48.59, 22.9], u: 'https://orto1.tile.openstreetmap.hu/fomi_2016/{z}/{x}/{y}.webp', alt: 'https://orto1.tile.openstreetmap.hu/fomi_2015/{z}/{x}/{y}.webp' },
     { n: 'basemap.at', max: 19, box: [46.37, 9.53, 49.02, 17.16], u: 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg' }];
   const S2 = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', url = (u, z, x, y) => u.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   const airAt = (la, lo) => AIR.filter(a => la > a.box[0] && la < a.box[2] && lo > a.box[1] && lo < a.box[3]);
   async function img(u, ms = 20000) { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) return r.status === 404 || r.status === 204 ? 404 : null; const b = await r.blob(); return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).catch(() => createImageBitmap(b)); } catch (e) { return null; } finally { clearTimeout(k); } }
-  return { mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
+  const shot = async (s, z, x, y) => { const i = await img(url(s.u, z, x, y)); return s.alt && (!i || i === 404) ? img(url(s.alt, z, x, y)) : i; };
+  return { shot, bare, bareTile, inHu, mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
 })();
 if (typeof module !== 'undefined') module.exports = Geo;

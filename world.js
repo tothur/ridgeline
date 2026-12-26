@@ -21,7 +21,7 @@ vec3 grassy(float h){float a=sprD(h),b=autD(h),L=smoothstep(800.,250.,h);return 
   const tV = V(`precision highp float;in vec2 aP;in vec2 aD;uniform mat4 uVP;uniform vec4 uN;uniform float uSk;out vec3 P;out vec2 uv;
 void main(){uv=clamp(aP-1.,0.,${NG}.)/${NG}.;float k=(min(aP.x,aP.y)<.5||max(aP.x,aP.y)>${NG}.+1.5)?uSk:0.;P=vec3(uN.x+uv.x*uN.z,mix(aD.x,aD.y,uN.w)-k,uN.y+uv.y*uN.z);gl_Position=uVP*vec4(P,1.);}`);
   const tF = F(LIGHT + SEAS + `in vec3 P;in vec2 uv;out vec4 o;uniform sampler2D uA,uB,uNo,uBN,uBS,uGr;uniform vec4 uAT,uBT,uAK,uBK;uniform vec4 uCe;uniform float uFd,uBE,uSnow,uWh,uGo,uHi,uM,uFar;uniform vec3 uMode;uniform vec2 uHr;
-vec3 pic(sampler2D t,vec4 T,vec4 K){vec3 c=texture(t,uv*T.xy+T.zw).rgb;if(K.w>.5)c=pow(min(c*1.4,vec3(1.)),vec3(.82));return min(c*K.rgb,vec3(1.));}
+vec3 pic(sampler2D t,vec4 T,vec4 K){vec2 p=uv*T.xy+T.zw;vec3 c=texture(t,p).rgb;if(K.w>.5)c=pow(min(c*1.4,vec3(1.)),vec3(.82));else c=clamp(c+(c-texture(t,p,1.6).rgb)*.55,0.,1.);return min(c*K.rgb,vec3(1.));}
 vec3 ramp(float h){vec3 a=vec3(.42,.56,.44),b=vec3(.80,.78,.60),c=vec3(.72,.60,.50),d=vec3(.93,.94,.96);float t=(h-uHr.x)/(uHr.y-uHr.x);return t<.33?mix(a,b,t*3.):t<.66?mix(b,c,t*3.-1.):mix(c,d,min(t*3.-2.,1.));}
 void main(){float dist=length(P-uCam);vec2 bu=P.xz/uBE+.5;vec4 bn=texture(uBN,bu),nt=texture(uNo,(uv*uM+1.)/(uM+2.));vec2 nx=nt.xy*2.-1.;vec3 n=normalize(vec3(nx.x,sqrt(max(1.-dot(nx,nx),.02)),nx.y));float ao=min(bn.z,nt.z*1.02);
  vec3 sc=mix(pic(uB,uBT,uBK),pic(uA,uAT,uAK),uFd);vec4 gr=uGo>.5?texture(uGr,(P.xz-uCe.xy)/uCe.z):vec4(0.);
@@ -33,6 +33,9 @@ void main(){float dist=length(P-uCam);vec2 bu=P.xz/uBE+.5;vec4 bn=texture(uBN,bu
  alb=mix(alb,vec3(gl)*vec3(.80,1.18,.40)*1.05+vec3(0.,.008,0.),opn*gs.y*.45);alb=mix(alb,vec3(gl)*vec3(1.55,1.12,.50)*1.25+vec3(.022,.014,.002),opn*gs.z*.62);alb=mix(alb,vec3(gl)*vec3(1.30,1.02,.62)*1.12+vec3(.014,.009,.003),opn*(1.-gs.x)*.70);
  alb=mix(alb,vec3(.062,.108,.022)*(.55+.9*z2.b),fo*dec*lf.y*fk*.8);alb=mix(alb,mix(vec3(.17,.078,.026),vec3(.095,.055,.028),z4.b)*(.55+.9*z2.b),fo*dec*lf.z*fk);alb=mix(alb,vec3(.088,.070,.056)*(.55+.9*z2.b),fo*dec*(1.-lf.x)*fk);
  if(uHi<.5)alb=mix(alb,vec3(.115,.115,.12),road*.75*smoothstep(3000.,1200.,dist));
+ // paved roads near the camera: the map's own edges, so they stay sharp where the photo is soft or shaded by trees
+ float sd=(gr.a*255.-128.)/16.,aw=max(fwidth(sd),.03),pave=uGo>.5?smoothstep(-aw,aw,sd)*(1.-gr.r)*uHi*smoothstep(900.,260.,dist):0.;
+ if(pave>.003){float wn=texture(uNz,P.xz/37.).b,cr=texture(uNz,P.zx/5.3).b;vec3 as=vec3(.112,.112,.117)*(.80+.42*wn)*(.90+.22*cr);as=mix(as,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(1.02,1.,.98),.22);as*=1.-.30*smoothstep(.45,.0,sd)*smoothstep(260.,60.,dist);alb=mix(alb,as,pave*.90);fo*=1.-pave;veg*=1.-pave;road=max(road,pave);}
  vec3 litter=mix(mix(vec3(.080,.082,.032),vec3(.150,.108,.056),z2.b),mix(vec3(.27,.125,.042),vec3(.15,.085,.040),z1.b),(1.-smoothstep(90.,140.,sprD(P.y))*smoothstep(312.,268.,autD(P.y)))*smoothstep(1350.,800.,P.y));float under=fo*exp(-dist/260.);alb=mix(alb,litter*(.7+.6*z3.a),under*.72);
  float amp=mix(.30,.62,max(veg,fo))*(1.-.55*road);alb*=max(1.+dn*amp*((z1.b-.5)*1.5+(z3.a-.5)*.9)+dm*amp*(z2.b-.5)*.55+df*(z4.b-.5)*.22,.2);
  vec2 dg=((z1.rg-.5)*dn*1.5+(z3.rg-.5)*exp(-dist/22.)*1.0+(z2.rg-.5)*dm*.6)*mix(.35,1.,max(veg,fo))*(1.-.75*road);vec3 n0=n;n=normalize(n-vec3(dg.x,0.,dg.y));
@@ -128,12 +131,12 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
   /* ---------- world state ---------- */
   let w = null, ids = 0, wk = null, frame = 0; const CAP = phone ? 120 : 230;
   const live = () => !!w;
-  function worker() { if (wk === null) try { wk = new Worker('worker.js?v=16'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
+  function worker() { if (wk === null) try { wk = new Worker('worker.js?v=17'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
   const usable = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !!worker();
   // o: u0 v0 S la lo EI EO baseH(x,z) mean(x0,z0,L) snow fall track vec
   function open(o) {
     init(); progs(); close(); const air = Geo.airAt(o.la, o.lo); w = { ...o, id: ++ids, air, ai: 0, gain: [], nodes: new Map(), dem: new Map(), cells: new Map(), demMax: 16, imgs: 0, dems: 0, jobs: 0, ups: [], leaves: new Set(), smoke: [], tex: 0, t0: performance.now() };
-    w.zr = clamp(Math.round(Math.log2(o.S / (o.EO / 4))), 8, 13); wk.postMessage({ t: 'open', id: w.id, S: o.S, u0: o.u0, v0: o.v0, la: o.la, vec: o.vec, air: air[0]?.u, snow: o.snow, track: o.track, phone, demMax: 14 });
+    w.zr = clamp(Math.round(Math.log2(o.S / (o.EO / 4))), 8, 13); wk.postMessage({ t: 'open', id: w.id, S: o.S, u0: o.u0, v0: o.v0, la: o.la, vec: o.vec, air: air[0] && { u: air[0].u, alt: air[0].alt }, snow: o.snow, track: o.track, phone, demMax: 14, bare: o.bare, free: o.free || [], aisle: o.aisle || [] });
   }
   function drop(n) { if (n.buf) gl.deleteBuffer(n.buf); if (n.vao) gl.deleteVertexArray(n.vao); if (n.nor) gl.deleteTexture(n.nor); if (n.tex) { gl.deleteTexture(n.tex); w.tex--; } n.gone = 1; }
   function dropCell(c) { if (c.bv) { gl.deleteVertexArray(c.bv); gl.deleteBuffer(c.bb); } if (c.ta) { gl.deleteBuffer(c.ta); for (const v of c.tv.flat()) gl.deleteVertexArray(v); } if (c.gt) gl.deleteTexture(c.gt); }
@@ -165,8 +168,8 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
     if (!n.buf) { n.buf = gl.createBuffer(); n.vao = gl.createVertexArray(); gl.bindVertexArray(n.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, st.ix); gl.bindBuffer(gl.ARRAY_BUFFER, st.grid); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, n.buf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); }
     gl.bindBuffer(gl.ARRAY_BUFFER, n.buf); gl.bufferData(gl.ARRAY_BUFFER, D, gl.DYNAMIC_DRAW); if (n.nor) gl.deleteTexture(n.nor); n.nor = tex(t, t, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, N, gl.LINEAR, true); w.moved = now;
   }
-  const source = z => { const a = w.air[w.ai]; if (a && z >= 13) return z + 1 <= a.max ? { u: a.u, air: 1 } : null; return z <= (a ? 12 : 13) ? { u: Geo.S2, air: 0 } : null; };
-  function fetchTex(n) { const s = source(n.z), id = w.id; if (!s) { n.ts = 3; return; } n.ts = 1; w.imgs++; Promise.all([0, 1, 2, 3].map(i => Geo.img(Geo.url(s.u, n.z + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1))))).then(im => { if (!w || w.id !== id) { im.forEach(i => i?.close?.()); return; } w.imgs--; X.wake(700); if (n.gone || im.some(i => !i || i === 404)) { im.forEach(i => i?.close?.()); n.ts = im.some(i => i === 404) || (n.tries = (n.tries || 0) + 1) > 2 ? 3 : 0; n.wait = performance.now() + 4000; return; } w.ups.push({ n, im, air: s.air }); }); }
+  const source = z => { const a = w.air[w.ai]; if (a && z >= 13) return z + 1 <= a.max ? { u: a.u, alt: a.alt, air: 1 } : null; return z <= (a ? 12 : 13) ? { u: Geo.S2, air: 0 } : null; };
+  function fetchTex(n) { const s = source(n.z), id = w.id; if (!s) { n.ts = 3; return; } n.ts = 1; w.imgs++; Promise.all([0, 1, 2, 3].map(i => Geo.shot(s, n.z + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1)))).then(im => { if (!w || w.id !== id) { im.forEach(i => i?.close?.()); return; } w.imgs--; X.wake(700); if (n.gone || im.some(i => !i || i === 404)) { im.forEach(i => i?.close?.()); n.ts = im.some(i => i === 404) || (n.tries = (n.tries || 0) + 1) > 2 ? 3 : 0; n.wait = performance.now() + 4000; return; } w.ups.push({ n, im, air: s.air }); }); }
   let mc = null; const meanOf = im => { mc = mc || Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d', { willReadFrequently: true }); im.forEach((i, k) => mc.drawImage(i, (k & 1) * 16, (k >> 1) * 16, 16, 16)); const d = mc.getImageData(0, 0, 32, 32).data, o = [0, 0, 0]; for (let i = 0; i < d.length; i++) if (i % 4 < 3) o[i % 4] += d[i] / 1024; return o; };
   function upload(u, now) { const { n, im } = u; if (n.gone) { im.forEach(i => i.close()); return; }
     if (u.air && w.gain.length < 5) { const a = meanOf(im), b = w.mean(n.x0, n.z0, n.L); if (a[0] + a[1] + a[2] > 742) { im.forEach(i => i.close()); n.ts = 3; if (++w.blank > 5 && w.air[w.ai + 1]) { w.ai++; w.gain = []; } return; } if (b) { w.gain.push(b.map((v, i) => clamp(v / Math.max(a[i], 8), .78, 1.35))); const g = [0, 1, 2].map(i => w.gain.reduce((s, q) => s + q[i], 0) / w.gain.length), l = (g[0] + g[1] + g[2]) / 3; w.G = g.map(v => mix(l, v, .35)); } }

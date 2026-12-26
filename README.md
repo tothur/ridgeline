@@ -68,7 +68,7 @@ If map tiles cannot be reached, the terrain is rebuilt from the altitude recorde
 ## Data credits
 
 - Live terrain: [Mapterhorn and its sources](https://mapterhorn.com/attribution)
-- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2016 through the openstreetmap.hu community server
+- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2015–2016 through the openstreetmap.hu community server
 - Buildings, roads, water and woods: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/)
 - Names, pistes, lifts and roads: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL
 - Weather: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, adapted; contains Copernicus Climate Change Service information
