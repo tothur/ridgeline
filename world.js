@@ -128,7 +128,7 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
   /* ---------- world state ---------- */
   let w = null, ids = 0, wk = null, frame = 0; const CAP = phone ? 120 : 230;
   const live = () => !!w;
-  function worker() { if (wk === null) try { wk = new Worker('worker.js?v=12'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
+  function worker() { if (wk === null) try { wk = new Worker('worker.js?v=13'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
   const usable = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !!worker();
   // o: u0 v0 S la lo EI EO baseH(x,z) mean(x0,z0,L) snow fall track vec
   function open(o) {
