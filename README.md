@@ -22,6 +22,10 @@ Orbit shows the whole ride, Drone flies behind the rider, Close rides along a fe
 
 All of this is computed in the browser. Tracks are read from storage one at a time.
 
+## Languages
+
+English and Hungarian. The app follows the device's language; the switch is under About and on the welcome screen. `i18n.js` holds the texts, and `node tools/check-language.js` lists anything not translated.
+
 ## Seasons
 
 The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears short sleeves, arm and leg warmers or winter kit depending on the usual temperature for that date, hour and height. That is a typical year; the weather of the day comes on top.
@@ -48,6 +52,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `world.js`: streaming terrain and photos, houses, trees, shadows and the animated rider
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the rider, bike and snowboard; `node tools/build-models.js` rebuilds the packed models
+- `i18n.js`: languages
 - `insight.js`: highlights, zones, power, turns and season totals
 - `weather.js`: weather history of the ride
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding

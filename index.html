@@ -41,14 +41,14 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #load img{margin:0 auto;border-radius:22px;box-shadow:0 10px 30px #0a1a2e40}#load b{font-size:34px;letter-spacing:-.02em}#load i{display:block;height:6px;width:220px;margin:auto;border-radius:9px;background:var(--fill);overflow:hidden}#load i u{display:block;height:100%;width:0;background:var(--tint);border-radius:9px}
 #load>*{position:relative}#load>svg{overflow:visible;position:absolute;left:0;bottom:0;width:100%;height:42%;color:light-dark(#5f7f9f,#22364f)}
 #prog,#hello{display:grid;gap:14px}#hello p{margin:0 auto 6px;max-width:30ch;font-size:17px;text-wrap:balance}
-#hello div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#hello button{min-height:50px;min-width:190px;padding:0 22px;border-radius:25px;font-weight:650;background:light-dark(#ffffffd9,#ffffff24);box-shadow:0 2px 14px #0a1a2e24}#hello .on{background:var(--tint);color:#fff}
+#hello div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#hello button{min-height:50px;min-width:190px;padding:0 22px;border-radius:25px;font-weight:650;background:light-dark(#ffffffd9,#ffffff24);box-shadow:0 2px 14px #0a1a2e24}#hello .lang{background:light-dark(#ffffff73,#ffffff24);margin:6px auto 0;width:220px;gap:2px}#hello .lang button{min-height:44px;min-width:0;padding:0;background:none;box-shadow:none;font-size:14px;border-radius:22px}#hello .lang button[aria-pressed=true]{background:var(--on);box-shadow:0 1px 5px #0002}#hello .on{background:var(--tint);color:#fff}
 /* without a map there is no GPU glass, so the panel brings its own */
 .empty :is(#btop,#tools,#camr,#dock,#hud,#names){visibility:hidden}.empty .sheet{z-index:10;background:light-dark(#eef3f8e8,#182335e8);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 12px 50px #0a1a2e40}
 </style>
 <canvas id="gl" tabindex="0" aria-label="3D terrain view. Drag to orbit, pinch or scroll to zoom."></canvas>
 <div id="names" aria-hidden="true"></div>
 <div id="load"><svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="currentColor" opacity=".35" d="M0 190 90 120l60 45L270 40l90 95 60-40 130 120 90-70 110 60L880 90l120 95v215H0z"/><path fill="currentColor" opacity=".6" d="M0 280l120-75 80 50 130-110 110 105 90-50 130 95 120-85 100 60 120-80v210H0z"/><path fill="currentColor" d="M0 345l150-55 130 40 170-75 150 80 140-50 120 40 140-60v135H0z"/></svg><img src="icons/icon-192.png" width="96" height="96" alt=""><b>Ridgeline</b><div id="prog"><span id="loadt">Getting ready</span><i><u id="bar"></u></i></div>
-<div id="hello" hidden><p>Your rides and snow days, replayed in 3D on the real landscape.</p><div><button id="hg" class="on">Connect Garmin</button><button id="hf">Open a ride file</button></div></div></div>
+<div id="hello" hidden><p>Your rides and snow days, replayed in 3D on the real landscape.</p><div><button id="hg" class="on">Connect Garmin</button><button id="hf">Open a ride file</button></div><div class="seg fil lang" role="group" aria-label="Language"><button data-lang="en" lang="en" data-raw aria-pressed="true">English</button><button data-lang="hu" lang="hu" data-raw aria-pressed="false">Magyar</button></div></div></div>
 
 <style>
 /* Three shapes, set as body classes by layout() in app.js:
@@ -115,7 +115,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 <canvas id="cutc" width="2" height="2" aria-hidden="true"></canvas>
 <div id="dock" class="g"><div id="cap" role="status"><div><small id="capn"></small><b id="capv"></b><span id="caps"></span></div><button id="capx" aria-label="Stop the highlights"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><button id="attr" aria-label="Map credits"><span id="attl"></span><span id="atts">© Map credits</span></button><div id="prof"><canvas id="pc"></canvas><input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in ride"></div>
 <div id="ctl"><button id="play" aria-label="Play"></button><div id="clk"><span id="ct">00:00</span><small id="cd">0:00</small></div><button id="rate" aria-label="Playback speed">10×</button>
-<div id="cam" class="seg" role="group" aria-label="Camera"><button id="cexp" aria-pressed="true">Orbit</button><button id="cdrn" aria-pressed="false">Drone</button><button id="ccls" aria-pressed="false">Close</button><button id="ccin" aria-pressed="false">Cinema</button></div></div></div>
+<div id="cam" class="seg" role="group" aria-label="Camera"><button id="cexp" aria-pressed="true">Orbit</button><button id="cdrn" aria-pressed="false">Drone</button><button id="ccls" data-k="cam" aria-pressed="false">Close</button><button id="ccin" aria-pressed="false">Cinema</button></div></div></div>
 
 <style>
 .sheet{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:var(--bot);height:min(62%,560px);border-radius:32px;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.3,1.2,.45,1),visibility 0s .5s;display:flex;flex-direction:column;z-index:5}
@@ -173,7 +173,7 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <div id="acts"><button id="gopen" class="wide on">Connect Garmin</button><button id="pick" class="wide">Open a ride file</button></div><input id="file" type="file" accept=".gpx,.tcx,.fit,.zip,application/zip,application/gpx+xml,application/octet-stream,text/xml" multiple hidden>
 <form id="gform" hidden autocomplete="off"><label for="gurl">Relay address</label><input id="gurl" type="url" inputmode="url" placeholder="ridgeline-garmin.example.workers.dev" autocapitalize="off" spellcheck="false" required><label for="gcode">Setup code</label><input id="gcode" type="password" autocomplete="off" required><button class="wide on">Add this device with Face ID</button><p>Your Garmin key never goes in here. It belongs only in your own relay.</p></form>
 <button id="bsea" class="wide" aria-expanded="false" hidden>Season overview</button><p id="gmsg" role="status"></p><div id="rlist"></div><p id="rnone" class="soft" hidden>No rides here yet.</p><button id="gmore" class="wide" hidden>Show older rides</button>
-<p id="inst" class="soft" hidden>To install, tap Share, then <b>Add to Home Screen</b>. The installed app keeps its own ride list.</p>
+<p id="inst" class="soft" data-t="install" hidden>To install, tap Share, then <b>Add to Home Screen</b>. The installed app keeps its own ride list.</p>
 <div id="foot"><button id="goff" class="txt" hidden>Disconnect Garmin on this device</button></div></div></section>
 
 <section id="pride" class="g sheet" aria-label="Ride details"><header><h2 id="rh">The day</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body"><div class="st" id="st"></div><p id="wxl" class="soft" style="margin:10px 0 14px" hidden></p><div class="seg fil" role="group" aria-label="Ride details"><button id="thl" aria-pressed="true">Highlights</button><button id="tan" aria-pressed="false">Analysis</button><button id="trn" aria-pressed="false">Sections</button></div>
@@ -189,6 +189,7 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <button class="tg" id="twx" aria-pressed="true">Weather of the day</button><button class="tg" id="twall" aria-pressed="false">Data curtain above the route</button><button class="tg" id="tgho" aria-pressed="false">Lap ghosts</button><button class="tg" id="tpis" aria-pressed="true">Pistes and lifts</button><button class="tg" id="tnam" aria-pressed="true">Place names</button></div></section>
 
 <section id="pinfo" class="g sheet" aria-label="About Ridgeline"><header><h2>About</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
+<div class="seg fil lang" role="group" aria-label="Language"><button data-lang="en" lang="en" data-raw aria-pressed="true">English</button><button data-lang="hu" lang="hu" data-raw aria-pressed="false">Magyar</button></div>
 <p>Ridgeline replays your rides and snow days in 3D, in the light of the hour you were there.</p>
 <h3>Getting around</h3>
 <p>Drag to orbit. Pinch to zoom, twist to turn. Double-tap to send the drone after the rider, or pick Close to ride along. Ride details hold the highlights, the analysis and every run or climb: tap one to jump to it. Season overview, in your ride list, adds everything up and shows all rides of a place on one map.</p>
@@ -197,15 +198,16 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <h3>How exact it is</h3>
 <p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. Turns come from the GPS track, so quick ones are often missed. Zones and efforts are for training, not medical advice. Photos are not from the day of your ride. Weather is an hourly estimate for the area, so local showers and valley fog can differ, and the snow line is computed from it. Houses and trees stand where the map and the photos show them, but their look is drawn. So is the rider’s posture.</p>
 <h3 id="crd">Map credits</h3>
-<p>Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo, <a href="https://basemap.at/en">basemap.at</a> or, in Hungary, <a href="https://lechnerkozpont.hu">Lechner Tudásközpont</a> 2016 through openstreetmap.hu. Buildings, roads and water: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), adapted; contains Copernicus Climate Change Service information.</p></div></section>
-<script src="geo.js?v=14"></script>
-<script src="core.js?v=14"></script>
-<script src="garmin.js?v=14"></script>
-<script src="figure.js?v=14"></script>
-<script src="lifts.js?v=14"></script>
-<script src="insight.js?v=14"></script>
-<script src="weather.js?v=14"></script>
-<script src="world.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<p data-t="credits">Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo, <a href="https://basemap.at/en">basemap.at</a> or, in Hungary, <a href="https://lechnerkozpont.hu">Lechner Tudásközpont</a> 2016 through openstreetmap.hu. Buildings, roads and water: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), adapted; contains Copernicus Climate Change Service information.</p></div></section>
+<script src="i18n.js?v=15"></script>
+<script src="geo.js?v=15"></script>
+<script src="core.js?v=15"></script>
+<script src="garmin.js?v=15"></script>
+<script src="figure.js?v=15"></script>
+<script src="lifts.js?v=15"></script>
+<script src="insight.js?v=15"></script>
+<script src="weather.js?v=15"></script>
+<script src="world.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

@@ -52,7 +52,7 @@ function process(raw,box){
  const vs=gauss(v,1.2,brk),dist=new Float32Array(n);for(let i=1;i<n;i++){const s=brk[i]?0:Math.hypot(x[i]-x[i-1],z[i]-z[i-1]);dist[i]=dist[i-1]+(vs[i]>.5?s:0)}
  for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<12&&!brk[l]&&dist[i]-dist[l]<45)l--;while(r<n-1&&r-i<12&&!brk[r+1]&&dist[r]-dist[i]<45)r++;const s=dist[r]-dist[l],dh=e[r]-e[l];q[i]=s>14?clamp(dh/s,-1,1):0;vr[i]=t[r]>t[l]?dh/(t[r]-t[l]):0}
  const gr=gauss(q,2.5,brk);
- let drop=0;for(let i=1;i<n;i++)drop+=Math.max(0,-(e[i]-e[i-1]));const snow=/ski|snow|board/.test(raw.ty+' '+raw.n.toLowerCase())||(!/cycl|bik|ride|run|hik|walk/.test(raw.ty)&&drop>1500&&vs.some(s=>s>12));
+ let drop=0;for(let i=1;i<n;i++)drop+=Math.max(0,-(e[i]-e[i-1]));const snow=/ski|snow|board|síel|sízés|hódeszk/.test(raw.ty+' '+raw.n.toLowerCase())||(!/cycl|bik|ride|run|hik|walk|kerék/.test(raw.ty)&&drop>1500&&vs.some(s=>s>12));
  // turning points of the altitude curve
  const TH=snow?30:32,piv=[0];let dir=0,hi=0,lo=0;for(let i=1;i<n;i++){if(e[i]>e[hi])hi=i;if(e[i]<e[lo])lo=i;if(dir>=0&&e[hi]-e[i]>TH){if(dir>0||hi>0)piv.push(hi);dir=-1;lo=i}else if(dir<=0&&e[i]-e[lo]>TH){if(dir<0||lo>0)piv.push(lo);dir=1;hi=i}}piv.push(n-1);
  const s=new Int16Array(n),segs=[],put=(k,i0,i1)=>{if(i1<=i0)return;const l=segs[segs.length-1];if(l&&l.k===k&&k==='I')l.i1=i1;else segs.push({k,i0,i1})};
@@ -70,9 +70,9 @@ function osmParse(j){const P=[],L=[],N=[];for(const e of j.elements||[]){const t
 function name(T,osm){const near=(p,lines,R)=>{let b=R,o=null;for(const l of lines)for(let i=1;i<l.p.length;i++){const a=l.p[i-1],c=l.p[i],dx=c[0]-a[0],dz=c[1]-a[1],L=dx*dx+dz*dz,f=L?clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L,0,1):0,d=Math.hypot(p[0]-a[0]-f*dx,p[1]-a[1]-f*dz);if(d<b){b=d;o=l}}return o};
  const P=(osm?.P||[]).map(l=>({...l,p:l.g.map(a=>T.proj(a[0],a[1]))})),L=(osm?.L||[]).map(l=>({...l,p:l.g.map(a=>T.proj(a[0],a[1]))}));let k=0,c=0;
  for(const g of T.segs){const vote=(ls,R)=>{const m=new Map();for(let i=g.i0;i<=g.i1;i+=6){const o=near([T.x[i],T.z[i]],ls,R);if(o){const key=o.no?'#'+o.no:o.n;if(!key)continue;const w=m.get(key)||{c:0,o};w.c++;if(!w.o.n&&o.n)w.o=o;m.set(key,w)}}return[...m.values()].sort((a,b)=>b.c-a.c)[0]};
-  if(g.k==='R'){k++;const b=vote(P,38);g.idx=k;g.no=b?b.o.no||'':'';g.df=b?b.o.d:'';g.n=b?(b.o.n||'Piste '+b.o.no):'Run '+k}
-  else if(g.k==='L'){const b=vote(L,70);g.n=b?b.o.n:'Lift'}else if(g.k==='I')g.n='Break';
-  else{const top=g.k==='C'?g.i1:g.i0;let nm='';if(g.k!=='F'){let bd=650;for(const q of osm?.N||[]){const p=T.proj(q[1],q[2]),d=Math.hypot(p[0]-T.x[top],p[1]-T.z[top]);if(d<bd){bd=d;nm=q[0]}}}g.n=g.k==='C'?(nm?'Climb near '+nm:'Climb to '+Math.round(g.h1)+' m'):g.k==='D'?(nm?'Descent near '+nm:'Descent from '+Math.round(g.h0)+' m'):'Rolling'}}
+  if(g.k==='R'){k++;const b=vote(P,38);g.idx=k;g.no=b?b.o.no||'':'';g.df=b?b.o.d:'';g.n=b?(b.o.n||$t('Piste {n}',{n:b.o.no})):$t('Run {n}',{n:k})}
+  else if(g.k==='L'){const b=vote(L,70);g.n=$t(b?b.o.n:'Lift')}else if(g.k==='I')g.n=$t('Break');
+  else{const top=g.k==='C'?g.i1:g.i0;let nm='';if(g.k!=='F'){let bd=650;for(const q of osm?.N||[]){const p=T.proj(q[1],q[2]),d=Math.hypot(p[0]-T.x[top],p[1]-T.z[top]);if(d<bd){bd=d;nm=q[0]}}}g.n=g.k==='C'?(nm?$t('Climb near {n}',{n:nm}):$t('Climb to {n} m',{n:Math.round(g.h1)})):g.k==='D'?(nm?$t('Descent near {n}',{n:nm}):$t('Descent from {n} m',{n:Math.round(g.h0)})):$t('Rolling')}}
  // laps: runs that share a start and a finish
  const R=T.segs.filter(g=>g.k==='R');for(const g of R){g.lap=R.filter(o=>Math.hypot(T.x[o.i0]-T.x[g.i0],T.z[o.i0]-T.z[g.i0])<170&&Math.hypot(T.x[o.i1]-T.x[g.i1],T.z[o.i1]-T.z[g.i1])<170)}
  T.pis=P;T.lif=L}

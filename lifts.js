@@ -57,7 +57,7 @@ const Lifts = (() => {
   ["Übungslift Männlichen", 'plt', 1, 0, 2, 501, '#3a3f47', '#aab0b8', '4660824,794375x 238,-143x']  ];
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, hex = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
   const LABEL = { gon: 'gondola', '3s': 'tricable gondola', fut: 'funitel', jig: 'cable car', chr: 'chairlift', chf: 'chairlift', mix: 'chair and gondola', tbr: 'T-bar', plt: 'platter lift' };
-  const label = l => l.t === 'mix' ? `${l.c}-seat chair and 10-seat gondola` : l.t === 'tbr' || l.t === 'plt' ? LABEL[l.t] : l.t === 'jig' ? `cable car for ${l.c}` : `${l.c}-seat ${LABEL[l.t]}`;
+  const label = l => l.t === 'mix' ? $t('{c}-seat chair and 10-seat gondola', l) : l.t === 'tbr' || l.t === 'plt' ? $t(LABEL[l.t]) : l.t === 'jig' ? $t('cable car for {c}', l) : $t(`{c}-seat ${LABEL[l.t]}`, l);
   const line = s => { let a = 0, o = 0; return s.split(' ').map(q => { const x = q.endsWith('x'), [p, r] = (x ? q.slice(0, -1) : q).split(',').map(Number); a += p; o += r; return [a / 1e5, o / 1e5, x ? 0 : 1]; }); };
   const known = DATA.map(d => ({ n: d[0], t: d[1], c: d[2], b: d[3], v: d[4], pph: d[5], c1: d[6], c2: d[7], g: line(d[8]), x: d[9], real: 1 }));
   // lifts of a map square: the checked list where there is one, else what the map says
