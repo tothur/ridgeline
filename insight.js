@@ -19,7 +19,7 @@ const Insight = (() => {
     for (const g of T.segs) { if (g.k !== 'R') continue; g.turns = 0; const H = [], at = []; let p = null, u = 0; const flush = () => { if (H.length > 8) scan(); H.length = at.length = 0; p = null; };
       const scan = () => { const m = H.length, tr = H.map((_, i) => { let s = 0, c = 0; for (let k = -7; k <= 7; k++) if (H[i + k] != null) { const w = Math.exp(-k * k / 24); s += H[i + k] * w; c += w; } return s / c; }), d = H.map((h, i) => h - tr[i]), TH = 7 * Math.PI / 180; let dir = 0, hi = 0, lo = 0, last = null; const mark = (i, sg) => { if (last != null) { const s = T.t[at[i]] - T.t[at[last]], a = Math.abs(H[i] - H[last]), L = T.dist[at[i]] - T.dist[at[last]]; if (s >= 1 && s < 14 && a > .2) { n++; g.turns++; if (sg > 0) rt += s; else lt += s; rad.push(L / a); } } last = i; };
         for (let i = 1; i < m; i++) { if (d[i] > d[hi]) hi = i; if (d[i] < d[lo]) lo = i; if (dir >= 0 && d[hi] - d[i] > TH * 2) { mark(hi, 1); dir = -1; lo = i; } else if (dir <= 0 && d[i] - d[lo] > TH * 2) { mark(lo, -1); dir = 1; hi = i; } } };
-      for (let i = g.i0 + 1; i < g.i1; i++) { const dx = T.rx[i + 1] - T.rx[i - 1], dz = T.rz[i + 1] - T.rz[i - 1]; if (T.brk[i] || T.brk[i + 1] || T.v[i] < 9 || Math.hypot(dx, dz) < 3) { flush(); continue; } let h = Math.atan2(dz, dx); if (p != null) { while (h + u - p > Math.PI) u -= 2 * Math.PI; while (h + u - p < -Math.PI) u += 2 * Math.PI; } h += u; p = h; H.push(h); at.push(i); tm += T.t[i] - T.t[i - 1]; } flush(); }
+      for (let i = g.i0 + 1; i < g.i1; i++) { const dx = T.rx[i + 1] - T.rx[i - 1], dz = T.rz[i + 1] - T.rz[i - 1]; if (T.brk[i] || T.brk[i + 1] || T.v[i] < 12 || Math.hypot(dx, dz) < 3) { flush(); continue; } let h = Math.atan2(dz, dx); if (p != null) { while (h + u - p > Math.PI) u -= 2 * Math.PI; while (h + u - p < -Math.PI) u += 2 * Math.PI; } h += u; p = h; H.push(h); at.push(i); tm += T.t[i] - T.t[i - 1]; } flush(); }
     if (n < 6 || tm < 60) return null; rad.sort((a, b) => a - b); return { n, min: n / (tm / 60), r: rad[rad.length >> 1], left: lt / (lt + rt) };
   }
 
@@ -39,6 +39,8 @@ const Insight = (() => {
   /* ---------- best moments ---------- */
   function moments(T, A) {
     const o = [], G = gaps(T), seg = i => T.segs[T.s[i]], add = (id, n, val, sub, i, j, cam, tp) => { if (i != null && j > i) o.push({ id, n, val, sub, t0: T.t[i], t1: T.t[j], tp: tp ?? T.t[(i + j) >> 1], cam }); };
+    // the moment of highest heart rate, on snow while riding rather than on a lift
+    const peak = (i, j) => { let m = -1; for (let k = i; k <= j; k++) if ((!T.snow || seg(k).k === 'R') && (m < 0 || T.h[k] > T.h[m])) m = k; return m < 0 ? (i + j) >> 1 : m; };
     const lim = T.snow ? 45 : 33, run = (i, j) => G[i] === G[j] && (!T.snow || T.s[i] === T.s[j] && seg(i).k === 'R');
     const sp = best(T, 't', 5, (i, j) => (T.dist[j] - T.dist[i]) / (T.t[j] - T.t[i]), (i, j) => run(i, j) && (T.dist[j] - T.dist[i]) / (T.t[j] - T.t[i]) < lim); if (sp && sp.s > 4) add('speed', 'Top speed', r0(sp.s * 3.6) + ' km/h', 'held for 5 seconds', sp.i, sp.j, 'cls');
     const top = T.e.reduce((m, v, i) => v > T.e[m] ? i : m, 0), max = (l, f) => l.reduce((m, g) => !m || f(g) > f(m) ? g : m, null);
@@ -52,7 +54,7 @@ const Insight = (() => {
       const d = max(D, g => g.d / g.move); if (d) add('down', 'Fastest descent', r0(d.d / d.move * 3.6) + ' km/h', `${d.n}, average over ${km(d.d)}`, d.i0, d.i1, 'cls', T.t[d.i0] + (T.t[d.i1] - T.t[d.i0]) * .45);
       if (T.total > 12000) { const k = best(T, 'dist', 5000, (i, j) => -(T.t[j] - T.t[i]), (i, j) => T.e[j] > T.e[i] - 60); if (k) add('five', 'Fastest 5 km', dur(-k.s), `${(18000 / -k.s).toFixed(1)} km/h without a big drop`, k.i, k.j, 'drn'); }
       if (A.power) { const I = integral(T, T.p), b = best(T, 't', 300, (i, j) => (I[j] - I[i]) / (T.t[j] - T.t[i]), (i, j) => G[i] === G[j]); if (b) add('hard', 'Strongest 5 minutes', r0(b.s) + ' W', 'average power', b.i, b.j, 'cls'); } }
-    if (!A.power && A.heart) { const I = integral(T, T.h), b = best(T, 't', 300, (i, j) => (I[j] - I[i]) / (T.t[j] - T.t[i]), (i, j) => G[i] === G[j] && (!T.snow || seg((i + j) >> 1).k !== 'L')); if (b && b.s > 60) add('hard', 'Hardest 5 minutes', r0(b.s) + ' bpm', 'average heart rate', b.i, b.j, T.snow ? 'drn' : 'cls'); }
+    if (!A.power && A.heart) { const I = integral(T, T.h), b = best(T, 't', 300, (i, j) => (I[j] - I[i]) / (T.t[j] - T.t[i]), (i, j) => G[i] === G[j] && (!T.snow || seg((i + j) >> 1).k !== 'L')); if (b && b.s > 60) add('hard', 'Hardest 5 minutes', r0(b.s) + ' bpm', 'average heart rate', b.i, b.j, 'cls', T.t[peak(b.i, b.j)]); }
     add('high', 'Highest point', r0(T.e[top]) + ' m', 'above sea level', Math.max(0, top - 5), Math.min(T.n - 1, top + 5), 'cin', T.t[top]);
     return o.sort((a, b) => a.tp - b.tp);
   }
