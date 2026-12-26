@@ -61,9 +61,12 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `weather.js`: weather history of the ride
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
+- `sights.js`: landmarks around Normafa and János-hegy, modelled one by one
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
 
 If map tiles cannot be reached, the terrain is rebuilt from the altitude recorded in the file.
+
+In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` takes them off in flat, built-up areas, so streets are level. Paved roads are drawn from the map's own lines, not from the photo.
 
 ## Data credits
 
