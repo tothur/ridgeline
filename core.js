@@ -102,6 +102,10 @@ async function dem(T,E,n,tick){const need=E/n;let z=Math.min(16,Math.max(8,Math.
  const h=new Float32Array(n*n),st=2*half/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){let s=0,c=0;const m=Math.max(1,Math.round(st));for(let q=0;q<m;q++)for(let p=0;p<m;p++){const u=clamp(cx-half+(i+(p+.5)/m)*st-x0*512-.5,0,cw-1.001),v=clamp(cy-half+(j+(q+.5)/m)*st-y0*512-.5,0,ch-1.001),a=u|0,b=v|0,f=u-a,g=v-b,k=b*cw+a;s+=(H[k]*(1-f)+H[k+1]*f)*(1-g)+(H[k+cw]*(1-f)+H[k+cw+1]*f)*g;c++}h[j*n+i]=s/c}return h}
 async function air(T,E,n,src,tick,max){const z=Math.min(max,Math.max(8,Math.ceil(Math.log2(T.S/(256*E/n))-.25))),W=2**z*256,cx=T.u0*W,cy=T.v0*W,half=E/T.S*W/2,k=n/(2*half),c=cvs(n,n),g=c.getContext('2d',{willReadFrequently:true}),jobs=[];let ok=0;g.imageSmoothingQuality='high';
  for(let y=Math.floor((cy-half)/256);y<=(cy+half)/256;y++)for(let x=Math.floor((cx-half)/256);x<=(cx+half)/256;x++)jobs.push(async()=>{const i=await img(src(z,x,y)).catch(()=>null);if(!i)return;ok++;g.drawImage(i,(x*256-cx+half)*k,(y*256-cy+half)*k,256*k+.7,256*k+.7)});await pool(jobs,10,tick);return{c,g,ok:ok/jobs.length}}
+// the same squares live() asks for, only fetched, so that the offline cache holds the ride's landscape
+async function warm(raw){const T=process(raw),EI=extent(T),EO=clamp(EI*4,38000,90000),u=[];const sq=(E,z,s,f)=>{const W=2**z*s,cx=T.u0*W,cy=T.v0*W,h=E/T.S*W/2;for(let y=Math.floor((cy-h-2)/s);y<=(cy+h+2)/s;y++)for(let x=Math.floor((cx-h-2)/s);x<=(cx+h+2)/s;x++)u.push(f(z,x,y))};
+ for(const[E,n]of[[EI,1024],[EO,768]]){const z=Math.min(16,Math.max(8,Math.round(Math.log2(T.S/(512*(E/n))))));sq(E,z,512,(z,x,y)=>[0,1,2].map(k=>DEM(z-k,x>>k,y>>k)))}for(const[E,n,m]of[[EO,1024,13],[EI,2048,14]])sq(E,Math.min(m,Math.max(8,Math.ceil(Math.log2(T.S/(256*E/n))-.25))),256,(z,x,y)=>[S2(z,x,y)]);
+ let ok=0;await pool(u.map(l=>async()=>{for(const a of l){const r=await fetch(a).catch(()=>null);if(r&&r.ok){await r.arrayBuffer();ok++;return}}}),4);return ok/u.length}
 const mean=(d)=>{let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4*37){r+=d[i];g+=d[i+1];b+=d[i+2];n++}return[r/n,g/n,b/n]};
 const extent=T=>clamp(T.ext*1.45+1500,4200,32000);
 async function live(T,say,world){
@@ -134,5 +138,5 @@ const store={wait,meta,
  put:({id,raw})=>raw.t?run(['data','meta'],'readwrite',(a,m)=>{a.put({id,...enc(raw)});m.put({id,raw:meta(raw)})}):run(['meta'],'readwrite',m=>{m.put({id,raw:meta(raw)})}),
  full:async id=>{const[a,m]=[await run(['data'],'readonly',s=>s.get(id)),await run(['meta'],'readonly',s=>s.get(id))];if(!a||!m)throw Error('This ride is no longer on this device.');const{id:_,...o}=dec(a);return{...m.raw,...o}},
  del:id=>run(['data','meta'],'readwrite',(a,m)=>{a.delete(id);m.delete(id)})};
-return{parse,read,fit,unzip,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,extent,store,mu,mv,EQ}})();
+return{parse,read,fit,unzip,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,warm,extent,store,mu,mv,EQ}})();
 if(typeof module!=='undefined')module.exports=Core;

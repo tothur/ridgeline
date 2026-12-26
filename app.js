@@ -452,7 +452,7 @@ function listRides(){const own=new Map(LIB.map(it=>[it,{it,t:it.raw.t0}])),all=[
  $('rlist').innerHTML=shown.map(({it,r,t},i)=>{const n=it?it.title:r.name,km=r?.km||it?.raw.km;return`<div class="rd"><button data-i="${i}" ${it&&it===cur?'aria-current="true"':''}><i>${ICO[(it?it.snow:/ski|snow|board/i.test(r.type))?'snow':'bike']}</i><b>${esc(n)}</b><small>${esc(t?day(t):'')}${km?' · '+esc($n(km,km%1?1:0))+' km':''}</small></button>${it?`<button class="del" data-d="${i}" aria-label="${esc($t('Remove {n} from this device',{n}))}">${TRASH}</button>`:`<span class="cl" title="${$t('On Garmin')}">${CLOUD}</span>`}</div>`}).join('');
  $('rnone').hidden=!!shown.length;$('bsea').hidden=!LIB.length;$('gmore').hidden=!(rows.length&&next!=null)}
 $('rlist').onclick=e=>{const d=e.target.closest('[data-d]'),b=e.target.closest('[data-i]');
- if(d){if(d.dataset.sure==null){d.dataset.sure='';d.textContent=$t('Remove');setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.innerHTML=TRASH}},3500);return}const it=shown[d.dataset.d].it;LIB.splice(LIB.indexOf(it),1);Core.store.del(it.id).catch(()=>{});if(LIB.length||it!==cur)listRides();else empty()}
+ if(d){if(d.dataset.sure==null){d.dataset.sure='';d.textContent=$t('Remove');setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.innerHTML=TRASH}},3500);return}const it=shown[d.dataset.d].it;skip(it.raw.gid||shown[d.dataset.d].r?.id);LIB.splice(LIB.indexOf(it),1);Core.store.del(it.id).catch(()=>{});if(LIB.length||it!==cur)listRides();else empty()}
  else if(b){const{it,r}=shown[b.dataset.i];if(it){if(over()||it!==cur)sheet(null,true);if(it!==cur)open_(it)}else{b.querySelector('small').textContent=$t('Fetching from Garmin');garmin(async()=>{await Garmin.unlock();await add(await fetchRide(r))})}}};
 const entry=(raw,x={})=>({raw,title:raw.title||raw.n,sub:day(raw.t0),snow:/ski|snow|board|síel|sízés|hódeszk/i.test(raw.ty+' '+raw.n),...x});
 async function take(files){for(const f of files){try{if(!/\.(gpx|tcx|fit|zip)$/i.test(f.name))throw Error('Please choose a GPX, TCX, FIT or ZIP file.');await add(await Core.read(await f.arrayBuffer(),f.name))}catch(e){if(!document.querySelector('#plist.open'))sheet('btop');$('gmsg').textContent=$e(e.message)}}}
@@ -467,16 +467,35 @@ if('serviceWorker'in navigator&&/\.github\.io$|^localhost$|^127\./.test(location
 $('inst').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
 /* ---------- Garmin ---------- */
 const note=t=>{$('gmsg').textContent=$e(t)};
-function paint(){const c=Garmin.connected,u=c&&Garmin.unlocked;$('gopen').textContent=$('hg').textContent=$t(c?'Unlock Garmin rides':'Connect Garmin');$('gopen').hidden=u&&rows.length>0;$('gref').hidden=!(u&&rows.length);$('goff').hidden=!c;(c?$('foot'):$('acts')).prepend(...(c?[$('pick')]:[]));if(!c)$('acts').append($('pick'));listRides()}
-async function garmin(f){if(asked)return;asked=1;note();$('gopen').disabled=$('gref').disabled=true;try{await f()}catch(e){note(e.message);$('plist').querySelector('.body').scrollTop=0}asked=0;$('gopen').disabled=$('gref').disabled=false;paint()}
+function paint(){const c=Garmin.connected,u=c&&Garmin.unlocked;$('gopen').textContent=$('hg').textContent=$t(c?'Unlock Garmin rides':'Connect Garmin');$('gopen').hidden=u&&rows.length>0;$('gref').hidden=!(u&&rows.length);$('goff').hidden=!c;(c?$('foot'):$('acts')).prepend(...(c?[$('pick')]:[]));if(!c)$('acts').append($('pick'));if(Garmin.auto)$('gopen').hidden=true;autoPaint();listRides()}
+/* ---------- automatic import ---------- */
+// looks for new rides when the app opens or comes back, signed in with the device's own key
+const Auto={on:false,last:0,said:''};
+const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('ridgeline-'+k));localStorage.setItem('ridgeline-'+k,JSON.stringify(v))}catch(e){return null}};
+const skip=id=>{if(!id)return;const s=(mem('skip')||[]).filter(x=>x!==id);s.push(id);mem('skip',s.slice(-500))};
+function autoPaint(){$('gauto').hidden=$('gautos').hidden=!Garmin.connected;$('gauto').setAttribute('aria-pressed',Garmin.auto);$('gautos').textContent=Auto.said||(Garmin.auto?(Auto.last?$t('Last checked at {t}',{t:new Date(Auto.last).toLocaleTimeString(Lang.locale,{hour:'2-digit',minute:'2-digit'})}):$t('New rides appear here each time you open Ridgeline.')):$t('Switch it on once with Face ID, and new rides appear here each time you open Ridgeline.'))}
+let bnT;function banner(text,go){$('bnt').textContent=text;$('bn').classList.add('on');$('bng').hidden=!go;$('bng').onclick=()=>{$('bn').classList.remove('on');go()};clearTimeout(bnT);bnT=setTimeout(()=>$('bn').classList.remove('on'),12000)}
+async function sync(force){if(!Garmin.auto||Auto.on||asked||Q.on||busy||navigator.onLine===false||!force&&Date.now()-Auto.last<9e5)return;Auto.on=true;Auto.said='';const got=[];let whole=true;
+ try{await Garmin.quiet();const t0=Date.now(),seen=mem('seen'),since=Math.max(seen?seen-3*864e5:0,t0-30*864e5);let list=[],p=0;while(p!=null&&list.length<400){const j=await Garmin.list(p);list=list.concat(j.activities);p=j.next;if(j.activities.some(a=>when(a)<since))break}rows=list.length>=rows.length?list:rows;next=p;
+  const no=new Set(mem('skip')||[]),todo=list.filter(a=>when(a)>=since&&!no.has(a.id)&&!twin(a)).reverse();let i=0;
+  for(const r of todo){if(++i>40){whole=false;break}Auto.said=$t('Fetching ride {a} of {b}. Keep Ridgeline open.',{a:i,b:Math.min(40,todo.length)});autoPaint();try{got.push(stash(await fetchRide(r)))}catch(e){if(/unlock|pause|sign-in|refused|did not answer/i.test(e.message))throw e;if(/GPS track/.test(e.message))skip(r.id);else whole=false}await nextFrame(300)}
+  if(whole)mem('seen',t0);Auto.last=t0;Auto.said=''}
+ catch(e){Auto.said=/did not answer/.test(e.message)?'':$e(e.message);console.info('automatic import',e.message)}
+ Auto.on=false;if(got.length){LIB.sort((x,y)=>y.raw.t0-x.raw.t0);const n=got.sort((x,y)=>y.raw.t0-x.raw.t0)[0];banner(got.length===1?$t('New ride: {n}, {d}',{n:n.title,d:n.sub}):$t('{c} new rides, latest {n}',{c:got.length,n:n.title}),()=>{sheet(null,true);open_(n)})}
+ listRides();autoPaint();if(got.length&&!R&&!busy)await open_(got[0]);if(got.length)ready4(got.slice(0,3))}
+// landscape, weather and names of the newest rides, fetched while there is a connection
+async function ready4(its){for(const it of its){try{const raw=await full(it),T=Core.process(raw),mm=minmax(T.e);await Core.warm(raw);const[w,o]=await Promise.all([raw.wx||Weather.get(T.la0,T.lo0,mm[0]*.6+mm[1]*.4,raw.t0,T.t[T.n-1]).catch(()=>null),raw.osm||Core.osmFetch(T,Core.extent(T)).catch(()=>null)]);if(it===cur)continue;const now_=await full(it);if(w)now_.wx=w;if(o)now_.osm=o;save(it,now_)}catch(e){console.info('offline copy',e.message)}}}
+$('gauto').onclick=()=>garmin(async()=>{Auto.said='';if(Garmin.auto)await Garmin.autoOff();else{await Garmin.autoOn();setTimeout(()=>sync(true),50)}autoPaint()});
+addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>sync(),1500)});addEventListener('online',()=>setTimeout(()=>sync(),3000));
+async function garmin(f){if(asked)return;asked=1;while(Auto.on)await nextFrame(200);note();$('gopen').disabled=$('gref').disabled=true;try{await f()}catch(e){note(e.message);$('plist').querySelector('.body').scrollTop=0}asked=0;$('gopen').disabled=$('gref').disabled=false;paint()}
 async function fetchList(more){note('Fetching your rides');const j=await Garmin.list(more?next:0);rows=more?rows.concat(j.activities):j.activities;next=j.next;note(rows.length?'':'No bike rides or snow days in your latest activities.')}
 const setup=()=>{$('gform').hidden=!$('gform').hidden;if(!$('gform').hidden)$('gurl').focus({preventScroll:true})};
 $('gopen').onclick=()=>{if(!Garmin.connected)return setup();garmin(async()=>{await Garmin.unlock();await fetchList()})};
 $('gref').onclick=()=>garmin(async()=>{await Garmin.unlock();await fetchList()});$('gmore').onclick=()=>garmin(async()=>{await Garmin.unlock();await fetchList(true)});
 $('gurl').onchange=()=>{try{Garmin.prepare(Garmin.clean($('gurl').value))}catch(e){}};
 $('gform').onsubmit=e=>{e.preventDefault();garmin(async()=>{await Garmin.setup($('gurl').value,$('gcode').value);$('gcode').value='';$('gform').hidden=true;await fetchList()})};
-$('goff').onclick=()=>{Garmin.forget();rows=[];next=null;note('Disconnected on this device.');paint()};
-$('btop').addEventListener('click',()=>{if(!$('gurl').value)$('gform').hidden=true;if(Garmin.connected&&!Garmin.unlocked)Garmin.prepare();paint()});
+$('goff').onclick=async()=>{await Garmin.forget();rows=[];next=null;Auto.said='';Auto.last=0;note('Disconnected on this device.');paint()};
+$('btop').addEventListener('click',()=>{if(!$('gurl').value)$('gform').hidden=true;if(Garmin.connected&&!Garmin.auto&&!Garmin.unlocked)Garmin.prepare();paint();sync()});
 /* ---------- highlight reel ---------- */
 let reelId=0;const nextFrame=ms=>new Promise(r=>setTimeout(r,ms));
 function stopReel(){if(!reelId||!document.body.classList.contains('reel'))return;reelId++;document.body.classList.remove('reel','cut')}
@@ -510,7 +529,7 @@ function seasonView(){const all=stats();if(!all.length){$('sbody').innerHTML='';
  <h3>${$t('Records')}</h3>${s.rec.map((r,i)=>`<button class="hl" data-r="${i}"><span><b>${r.n}</b><small>${esc(Insight.clean(r.it.name)||r.it.name)}, ${day(r.it.t)}</small></span><em>${esc(r.val)}</em></button>`).join('')}
  <h3>${$t('Places')}</h3>${P.map((p,i)=>`<button class="hl pl" data-p="${i}">${outline(p)}<span><b>${esc(p.name)}</b><small>${p.items.length} ${$t(Q.snow?(p.items.length===1?'day':'days'):p.items.length===1?'ride':'rides')}, ${num(p.items.reduce((a,b)=>a+(Q.snow?b.d.dn:b.d.km),0))} ${$t(Q.snow?'m down':'km')}</small></span><svg class="i" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></svg></button>`).join('')}<p class="soft">${$t('Tap a place to see all its rides together on the 3D map.')}</p>`}
 $('sbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.snow!=null){Q.snow=d.snow==='1';Q.k=null;seasonView()}else if(d.k!=null){Q.k=d.k==='all'?'all':+d.k;seasonView()}else if(d.p!=null)openArea(Q.P[d.p]);else if(d.r!=null){const r=Q.rec[d.r],go=()=>{if(r.tp!=null)jump(r.tp,'cls')};if(r.it.it===cur){if(over())sheet(null,true);go()}else{sheet(null,true);open_(r.it.it).then(go)}}};
-$('bsea').addEventListener('click',()=>{seasonView();$('sget').hidden=!Garmin.connected;if(Garmin.connected&&!Garmin.unlocked)Garmin.prepare();sumAll()});
+$('bsea').addEventListener('click',()=>{seasonView();$('sget').hidden=!Garmin.connected;if(Garmin.connected&&!Garmin.auto&&!Garmin.unlocked)Garmin.prepare();sumAll()});
 // fetch every ride of the last year that is not here yet, one after the other
 $('sget').onclick=async()=>{if(Q.on){Q.stop=true;$('sget').textContent=$t('Stopping');return}Q.on=true;Q.stop=false;let n=0,miss=0,bad=0,todo=[];const m=t=>{$('smsg').textContent=t},T_=(a,b)=>$t('{a} of {b} rides added.',{a,b});
  try{await Garmin.unlock();$('sget').textContent=$t('Stop');const from=Date.now()-400*864e5;let list=[],p=0;while(p!=null&&!Q.stop){m($t('Looking through your Garmin rides'));const j=await Garmin.list(p);list=list.concat(j.activities);p=j.next;if(j.activities.some(a=>when(a)<from))break}rows=list.length>rows.length?list:rows;if(rows===list)next=p;
@@ -535,11 +554,11 @@ for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>Lang.set(b
 Lang.onchange=()=>{for(const it of LIB)it.sub=day(it.raw.t0);if(R){const c=R.cfg;if(R.area)c.sub=R.area.sub;else{if(cur)c.sub=cur.sub;Core.name(R,R.osm);const lift=!!R.lL;if(lift)lifts3d();const T0=R,max=hrMax();R.an=Insight.analyse(R,{zo:R.raw?.zo},max);if(R.wx){const e=R.y;let a=1e9,b=-1e9;for(const v of R.alt){if(v<a)a=v;if(v>b)b=v}$('wxl').textContent=Weather.sum(R.wx,c.t0,c.t0+R.t[R.n-1]*1000,a,b)+' '+$t('Hourly estimate for the area, from Open-Meteo.')}}$('ttl').textContent=c.ttl;$('sub').textContent=c.sub;words();if(R.area)areaBar();else panel();setPlay(S.play)}
  $('suno').textContent=S.sunH==null?$t('Ride time'):$('suno').textContent;if(!Q.on)$('sget').textContent=$t('Add the last year from Garmin');note('');hudT=0;paint();if($('sbody').innerHTML)seasonView();ui();wake(600)};
 $('hf').onclick=()=>$('file').click();$('hg').textContent=$t(Garmin.connected?'Unlock Garmin rides':'Connect Garmin');$('hg').onclick=()=>{sheet('btop');$('gform').hidden=true;$('gopen').click();paint()};
-if(Garmin.connected)Garmin.prepare();
+if(Garmin.connected&&!Garmin.auto)Garmin.prepare();
 (async()=>{if(!gl)throw Error('This view needs WebGL 2, which this browser does not offer.');
  A.nil=gl.createVertexArray();A.shI=fbo(1024,1024);A.shO=fbo(768,768);A.pT=prog(terrV,terrF);A.pSh=prog(FSQ,shF);A.pSky=prog(FSQ,skyF);A.pR=prog(ribV,ribF);A.pP=prog(ribV,pisF);A.pTr=prog(treV,treF);A.pD=prog(dotV,dotF);A.pB=prog(FSQ,blurF);A.pG=prog(FSQ,glassF);A.nm=[];
  A.glass=[$('btop'),$('tools'),$('camr'),$('dock'),$('abar'),...document.querySelectorAll('.sheet')];
  Core.store.wait.onblock=()=>{$('loadt').textContent=$t('Please close other Ridgeline windows to continue')};
  for(const m of await Core.store.all().catch(()=>[]))LIB.push(entry(m.raw,{id:m.id,own:true}));LIB.sort((a,b)=>b.raw.t0-a.raw.t0);
- const was=LIB.find(l=>l.id===place().id)||LIB[0];if(was)await open_(was,true);else empty();paint();self.ridge={S,C,A,get stat(){return{frames,scale,VW,VH,awake}},LIB,draw,open_,setCam,get R(){return R},get world(){return WD&&WD.live()?WD:null}};last=performance.now();requestAnimationFrame(loop)})().catch(e=>{$('loadt').textContent=$e(e.message||e);console.error(e)});
+ const was=LIB.find(l=>l.id===place().id)||LIB[0];if(was)await open_(was,true);else empty();paint();self.ridge={S,C,A,get stat(){return{frames,scale,VW,VH,awake}},LIB,draw,open_,setCam,sync,get R(){return R},get world(){return WD&&WD.live()?WD:null}};last=performance.now();requestAnimationFrame(loop);setTimeout(()=>sync(true),R?4000:200)})().catch(e=>{$('loadt').textContent=$e(e.message||e);console.error(e)});
 }
