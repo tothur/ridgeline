@@ -1,6 +1,6 @@
 // Ridgeline offline support. The page is fetched fresh when online; versioned scripts and map tiles come from the cache.
-const SHELL = 'ridgeline-shell-v12', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
-const CORE = ['./', './app.js?v=12', './core.js?v=12', './geo.js?v=12', './world.js?v=12', './figure.js?v=12', './lifts.js?v=12', './weather.js?v=12', './models/bike.bin', './models/cyclist.bin', './models/boarder.bin', './models/seated.bin', './worker.js?v=12', './garmin.js?v=12', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
+const SHELL = 'ridgeline-shell-v13', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
+const CORE = ['./', './app.js?v=13', './core.js?v=13', './geo.js?v=13', './world.js?v=13', './figure.js?v=13', './lifts.js?v=13', './weather.js?v=13', './models/bike.bin', './models/cyclist.bin', './models/boarder.bin', './models/seated.bin', './worker.js?v=13', './garmin.js?v=13', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 const MAPS = /^https:\/\/((tiles\.mapterhorn\.com|tiles\.maps\.eox\.at|wmts\.geo\.admin\.ch|mapsneu\.wien\.gv\.at|orto1\.tile\.openstreetmap\.hu)\/|tiles\.openfreemap\.org\/planet\/)/;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
