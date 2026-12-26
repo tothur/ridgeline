@@ -44,8 +44,8 @@ const Sights = (() => {
   /* ---------- Erzsébet-kilátó: round base with eight piers, tower, gallery on arches, open storey, turret. 23.5 m ---------- */
   function lookout(far) {
     const o = new Out(), S = far ? 24 : 72, front = PI * 1.25, R = 8.35;
-    drum(o, R + .35, -5, 3.9, LIME2, RUB, S, R + .15); drum(o, R, 3.9, 9.35, LIME, ASHR, S); hoop(o, R, 3.85, .3, .22, LIME, S); hoop(o, R, 9.3, .5, .38, LIME, S); disc(o, R + .2, 9.8, [176, 168, 152], CON, S);
-    drum(o, 4.05, 9.7, 16.2, LIME, ASHR, S); drum(o, 3.95, 16.2, 17, [120, 112, 98], PLA, S); disc(o, 4.3, 17, [176, 168, 152], CON, S); drum(o, 2.75, 17, 20.3, [96, 90, 80], PLA, S / 2); hoop(o, 3.1, 20.2, .3, .25, LIME, S); disc(o, 3.1, 20.5, [176, 168, 152], CON, S);
+    drum(o, R + .35, -5, 3.9, LIME2, RUB, S, R + .15); drum(o, R, 3.9, 9.35, LIME, ASHR, S); hoop(o, R, 3.85, .3, .22, LIME, S); hoop(o, R, 9.3, .5, .38, LIME, S); disc(o, R + .2, 9.8, [142, 135, 122], CON, S);
+    drum(o, 4.05, 9.7, 16.2, LIME, ASHR, S); drum(o, 3.95, 16.2, 17, [120, 112, 98], PLA, S); disc(o, 4.3, 17, [142, 135, 122], CON, S); drum(o, 2.75, 17, 20.3, [96, 90, 80], PLA, S / 2); hoop(o, 3.1, 20.2, .3, .25, LIME, S); disc(o, 3.1, 20.5, [142, 135, 122], CON, S);
     if (far) { drum(o, R, 9.8, 11.1, LIME, ASHR, S); drum(o, 4.5, 15.4, 18.2, LIME, ASHR, S); drum(o, 3.1, 18.2, 21.6, LIME, ASHR, S); drum(o, 1.3, 20.5, 23.2, LIME, ASHR, 12); return o; }
     // base: eight piers with pinnacles, triple windows between them, the portal bay and its stairs
     for (let i = 0; i < 8; i++) { const a = front + (i + .5) * PI / 4, c = Math.cos(a), s = Math.sin(a), F = [[c, 0, s], [0, 1, 0], [-s, 0, c]], at = (r, y) => [c * r, y, s * r]; box(o, at(R + .32, 1.2), [.75, 6.2 - 2.6 + .6, .95], LIME2, RUB, .95, 0, F); box(o, at(R + .22, 6.9), [.42, 2.6, .8], LIME, ASH, .9, 0, F); box(o, at(R + .3, 9.45), [.7, .35, .55], LIME, ASH, .9, 0, F); box(o, at(R - .02, 10.5), [.32, .95, .38], LIME, ASH, .9, 0, F); lathe(o, at(R - .02, 11.4), [0, 1, 0], [[.42, 0], [.42, .18], [.20, .5], [.10, 1.5], [.17, 1.62], [0, 1.95]], LIME, PLA, .85, 0, 8);
