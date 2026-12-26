@@ -36,8 +36,8 @@ void main(){float dist=length(P-uCam);vec2 bu=P.xz/uBE+.5;vec4 bn=texture(uBN,bu
  // paved roads near the camera: the map's own edges, so they stay sharp where the photo is soft or shaded by trees
  float sd=(gr.a*255.-128.)/16.,aw=max(fwidth(sd),.03),pave=uGo>.5?smoothstep(-aw,aw,sd)*(1.-gr.r)*uHi*smoothstep(900.,260.,dist):0.;
  float twn=uTn>.5?texture(uGs,(P.xz-uCe.xy)/uCe.z).r*uHi*(1.-pave)*(1.-gr.r)*smoothstep(1100.,300.,dist):0.;
- if(twn>.01){float g0=smoothstep(-.005,.045,sc.g-max(sc.r*.97,sc.b)),k=twn*clamp(g0*1.15+smoothstep(.10,.03,gl),0.,1.);vec3 pv=vec3(.245,.236,.222)*(.86+.28*z4.b)*(.92+.16*z2.b);vec2 sl=abs(fract(P.xz/1.6)-.5);pv*=1.-.10*smoothstep(.46,.49,max(sl.x,sl.y))*exp(-dist/18.);alb=mix(alb,pv,k*.88);fo*=1.-twn;veg*=1.-twn;opn*=1.-twn;}
- if(pave>.003){float wn=texture(uNz,P.xz/37.).b,cr=texture(uNz,P.zx/5.3).b;vec3 as=vec3(.112,.112,.117)*(.80+.42*wn)*(.90+.22*cr);as=mix(as,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(1.02,1.,.98),.22);as*=1.-.30*smoothstep(.45,.0,sd)*smoothstep(260.,60.,dist);alb=mix(alb,as,pave*.90);fo*=1.-pave;veg*=1.-pave;road=max(road,pave);}
+ if(twn>.01){float g0=smoothstep(-.005,.045,sc.g-max(sc.r*.97,sc.b)),k=twn*clamp(g0*1.15+smoothstep(.10,.03,gl),0.,1.);vec3 pv=vec3(.245,.236,.222)*(.86+.28*z4.b)*(.92+.16*z2.b);vec2 sl=abs(fract(P.xz/1.6)-.5);pv*=1.-.10*smoothstep(.46,.49,max(sl.x,sl.y))*exp(-dist/18.);alb=mix(alb,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(1.03,1.,.95),twn*.6);alb=mix(alb,pv,k*.88);fo*=1.-twn;veg*=1.-twn;opn*=1.-twn;}
+ if(pave>.003){float wn=texture(uNz,P.xz/37.).b,cr=texture(uNz,P.zx/5.3).b;vec3 as=vec3(.082,.083,.088)*(.88+.24*wn)*(.90+.22*cr)*(.90+.20*z3.a*dn+.10*(1.-dn));as=mix(as,vec3(min(dot(alb,vec3(.3,.6,.1)),.30))*vec3(1.02,1.,.98),.18);as*=1.-.30*smoothstep(.45,.0,sd)*smoothstep(260.,60.,dist);alb=mix(alb,as,pave*.90);fo*=1.-pave;veg*=1.-pave;road=max(road,pave);}
  vec3 litter=mix(mix(vec3(.080,.082,.032),vec3(.150,.108,.056),z2.b),mix(vec3(.27,.125,.042),vec3(.15,.085,.040),z1.b),(1.-smoothstep(90.,140.,sprD(P.y))*smoothstep(312.,268.,autD(P.y)))*smoothstep(1350.,800.,P.y));float under=fo*exp(-dist/260.);alb=mix(alb,litter*(.7+.6*z3.a),under*.72);
  float amp=mix(.30,.62,max(veg,fo))*(1.-.55*road);alb*=max(1.+dn*amp*((z1.b-.5)*1.5+(z3.a-.5)*.9)+dm*amp*(z2.b-.5)*.55+df*(z4.b-.5)*.22,.2);
  vec2 dg=((z1.rg-.5)*dn*1.5+(z3.rg-.5)*exp(-dist/22.)*1.0+(z2.rg-.5)*dm*.6)*mix(.35,1.,max(veg,fo))*(1.-.75*road);vec3 n0=n;n=normalize(n-vec3(dg.x,0.,dg.y));
@@ -133,7 +133,7 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
   /* ---------- world state ---------- */
   let w = null, ids = 0, wk = null, frame = 0; const CAP = phone ? 120 : 230;
   const live = () => !!w;
-  function worker() { if (wk === null) try { wk = new Worker('worker.js?v=1798304624'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
+  function worker() { if (wk === null) try { wk = new Worker('worker.js?v=1798304828'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
   const usable = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !!worker();
   // o: u0 v0 S la lo EI EO baseH(x,z) mean(x0,z0,L) snow fall track vec
   function open(o) {
