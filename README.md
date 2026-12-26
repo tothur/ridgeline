@@ -61,14 +61,17 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `weather.js`: weather history of the ride
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
+- `sights.js`: landmarks around Normafa and János-hegy, modelled one by one
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
 
 If map tiles cannot be reached, the terrain is rebuilt from the altitude recorded in the file.
 
+In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` takes them off in flat, built-up areas, so streets are level. Paved roads are drawn from the map's own lines, not from the photo.
+
 ## Data credits
 
 - Live terrain: [Mapterhorn and its sources](https://mapterhorn.com/attribution)
-- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2016 through the openstreetmap.hu community server
+- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2015–2016 through the openstreetmap.hu community server
 - Buildings, roads, water and woods: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/)
 - Names, pistes, lifts and roads: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL
 - Weather: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, adapted; contains Copernicus Climate Change Service information
