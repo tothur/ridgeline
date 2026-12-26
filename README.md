@@ -14,6 +14,14 @@ The layout follows the window rather than the device: a side rail and slim playe
 
 Orbit shows the whole ride, Drone flies behind the rider, Close rides along a few metres back, and Cinema cuts between shots. Each camera keeps its own replay speed.
 
+## Highlights, analysis and season
+
+- **Highlights** finds the best moments of each ride: top speed, biggest climb or drop, steepest part, hardest five minutes, fastest lap. Tap one to jump there, or play them all as a reel.
+- **Analysis** shows heart rate zones, power, best efforts, cadence and climbing speed, and turns on snow. Zones come from the Garmin file when it has them, else from a maximum you set. Turns are read from the GPS track, so quick ones are often missed.
+- **Season** adds up all rides on the device, with records and places. A place opens as one 3D map with all its rides. Rides of the last year can be fetched from Garmin in one go.
+
+All of this is computed in the browser. Tracks are read from storage one at a time.
+
 ## Seasons
 
 The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears short sleeves, arm and leg warmers or winter kit depending on the usual temperature for that date, hour and height. That is a typical year; the weather of the day comes on top.
@@ -40,6 +48,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `world.js`: streaming terrain and photos, houses, trees, shadows and the animated rider
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the rider, bike and snowboard; `node tools/build-models.js` rebuilds the packed models
+- `insight.js`: highlights, zones, power, turns and season totals
 - `weather.js`: weather history of the ride
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
