@@ -22,6 +22,10 @@ Orbit shows the whole ride, Drone flies behind the rider, Close rides along a fe
 
 All of this is computed in the browser. Tracks are read from storage one at a time.
 
+## Automatic import
+
+Once switched on (Your rides, with Face ID), Ridgeline looks for new rides each time it opens or comes back to the front. The device signs in to the relay with its own non-exportable key, which can only read rides. New rides are stored with their landscape, weather and place names, so they open offline; the finest close-up detail still needs a connection. A web app cannot run while it is closed. See `garmin-relay/README.md`.
+
 ## Languages
 
 English and Hungarian. The app follows the device's language; the switch is under About and on the welcome screen. `i18n.js` holds the texts, and `node tools/check-language.js` lists anything not translated.
