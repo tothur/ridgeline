@@ -1,6 +1,6 @@
 # Ridgeline
 
-Replay snowboard days, bike rides and hikes in 3D, on real terrain, in the light of the day you rode.
+Replay bike rides, motorcycle tours, runs, hikes, snowboard and ski days in 3D, on real terrain, in the light of the day you rode.
 
 Open a GPX, TCX or FIT file, or connect Garmin, and Ridgeline finds the runs, lifts, climbs and laps, matches runs to pistes, and builds the landscape around the track. Files are read in the browser and stay there. Map servers see which area is loaded, not the track.
 
@@ -18,7 +18,9 @@ Orbit shows the whole ride; pinch or double-tap and it comes down to the rider, 
 
 - **Highlights** finds the best moments of each ride: top speed, biggest climb or drop, steepest part, hardest five minutes, fastest lap. Tap one to jump there, or play them all as a reel.
 - **Analysis** shows heart rate zones, power, best efforts, cadence and climbing speed, and turns on snow. Zones come from the Garmin file when it has them, else from a maximum you set. Turns are read from the GPS track, so quick ones are often missed.
-- **Hikes** show metres up and down, steps, breaks and the fastest kilometre. A cable car or chairlift taken on the way is recognised from the height change and left out of the distance and climbing. Files marked as hike, walk, mountaineering, snowshoeing or run count as on foot; a file without a sport does if it moves at walking pace.
+- **Eight sports**, each with its own figure, movement, numbers, highlights and season page: bike, motorcycle, e-scooter, longboard, running, hiking, snowboard and ski. The sport comes from the file and can be corrected under Ride details, because watches save many rides as "Other".
+- **Motorcycle tours** count bends, find the twistiest three kilometres and estimate the lean from speed and bend. **Runs** show pace, kilometre splits and the best 1, 5 and 10 km. **Longboard** days treat the drive back up as a break.
+- **Hikes** show metres up and down, steps, breaks and the fastest kilometre. A cable car or chairlift taken on the way is recognised from the height change and left out of the distance and climbing. Files marked as hike, walk, mountaineering or snowshoeing count as on foot; a file without a sport does if it moves at walking pace.
 - **Season** adds up all rides on the device, with records and places. A place opens as one 3D map with all its rides. Rides of the last year can be fetched from Garmin in one go.
 
 All of this is computed in the browser. Tracks are read from storage one at a time.
@@ -56,7 +58,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `core.js`: file import, ride analysis, base map
 - `world.js`: streaming terrain and photos, houses, trees, shadows and the animated rider
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
-- `figure.js`, `models/`: the rider, hiker, bike and snowboard; `node tools/build-models.js` rebuilds the packed models
+- `figure.js`, `models/`: the riders, runner, hiker, bike, motorcycle, scooter and boards; `node tools/build-models.js` rebuilds the packed models
 - `i18n.js`: languages
 - `insight.js`: highlights, zones, power, turns and season totals
 - `weather.js`: weather history of the ride
