@@ -133,7 +133,7 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
   }
 
   /* ---------- world state ---------- */
-  let w = null, ids = 0, wk = null, frame = 0; const CAP = phone ? 120 : 230;
+  let w = null, ids = 0, wk = null, frame = 0; const CAP = phone ? 165 : 260;
   const live = () => !!w;
   function worker() { if (wk === null) try { wk = new Worker('worker.js?v=25'); wk.onmessage = got; wk.onerror = e => { console.warn('worker', e.message); if (w) w.dead = 1; }; } catch (e) { wk = false; } return wk; }
   const usable = () => typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !!worker();
@@ -158,7 +158,7 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
     for (let z = Math.min(12, want); z <= want; z++) { const k = key(z, n.x >> (n.z - z), n.y >> (n.z - z)), v = w.dem.get(k); if (v === undefined && (z === want || z === 12)) { if (w.dems < 4 && !n.far) { w.dems++; w.dem.set(k, 1); wk.postMessage({ t: 'dem', z, x: n.x >> (n.z - z), y: n.y >> (n.z - z) }); } break; } if (v === 1 && z === 12) break; }
     for (let z = want; z >= 10; z--) if (demGet(z, n.x >> (n.z - z), n.y >> (n.z - z))) return z; return -1;
   }
-  function make(z, x, y) { const L = w.S / 2 ** z; return { z, x, y, L, x0: (x / 2 ** z - w.u0) * w.S, z0: (y / 2 ** z - w.v0) * w.S, h: null, lv: -9, ts: 0, tf: 0, mt: 0, lo: 0, hi: 0, used: frame, dirty: 1 }; }
+  function make(z, x, y) { const L = w.S / 2 ** z; return { z, x, y, L, x0: (x / 2 ** z - w.u0) * w.S, z0: (y / 2 ** z - w.v0) * w.S, h: null, lv: -9, ts: 0, tf: 0, mt: 0, lo: 0, hi: 0, used: frame, seen: 0, dirty: 1 }; }
   const cr3 = (a, m, u, v) => { const i = Math.min(u | 0, m - 2), j = Math.min(v | 0, m - 2), f = u - i, g = v - j, k = j * m + i; return f + g <= 1 ? a[k] + f * (a[k + 1] - a[k]) + g * (a[k + m] - a[k]) : a[k + m + 1] + (1 - f) * (a[k + m] - a[k + m + 1]) + (1 - g) * (a[k + 1] - a[k + m + 1]); };
   const surf = (n, x, z, now) => cr3(n.h, NG + 1, clamp((x - n.x0) / n.L * NG, 0, NG), clamp((z - n.z0) / n.L * NG, 0, NG));
   function buildNode(n, now) {
@@ -196,13 +196,15 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
     if (!w) return; frame++; const { cam, vp, now } = o, K = o.H / (2 * Math.tan(o.fov / 2)), T = (phone ? 620 : 560) / o.q, todo = []; draw = [];
     const zmax = (() => { const a = w.air[w.ai]; return a ? Math.min(a.max - 1, 18) : 16; })(), N = 2 ** w.zr, r0 = [(w.u0 - w.EO / 2 / w.S) * N | 0, (w.u0 + w.EO / 2 / w.S) * N | 0, (w.v0 - w.EO / 2 / w.S) * N | 0, (w.v0 + w.EO / 2 / w.S) * N | 0];
     const get = (z, x, y) => { const k = key(z, x, y); let n = w.nodes.get(k); if (!n) w.nodes.set(k, n = make(z, x, y)); n.used = frame; return n; };
-    const visit = n => { const r = n.L * .7072, cy = (n.lo + n.hi) / 2, c = [n.x0 + n.L / 2, cy, n.z0 + n.L / 2]; n.vis = X.inView(vp, c, r + (n.hi - n.lo) / 2 + 20); const dx = Math.max(Math.abs(cam[0] - c[0]) - n.L / 2, 0), dz = Math.max(Math.abs(cam[2] - c[2]) - n.L / 2, 0), dy = Math.max(cam[1] - n.hi, n.lo - cam[1], 0), d = Math.max(Math.hypot(dx, dy, dz), 1), px = n.L / d * K; n.px = px; n.st = 0; if (n.er && now - n.mt > 500) while (n.st < 3 && n.er[n.st] / d * K < .9) n.st++; n.far = !n.vis && d > 900;
-      if (n.dirty) todo.push(n); if ((n.vis || d < 260) && n.z < zmax && px > T * (n.split ? .86 : 1)) { const q = [0, 1, 2, 3].map(i => get(n.z + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1))); if (q.every(m => m.h)) { n.split = 1; q.forEach(visit); return; } for (const m of q) if (!m.h) { m.px = px; todo.push(m); } } else n.split = 0; n.leaf = frame; if (n.vis) draw.push(n); };
+    const visit = n => { const r = n.L * .7072, cy = (n.lo + n.hi) / 2, c = [n.x0 + n.L / 2, cy, n.z0 + n.L / 2]; n.vis = X.inView(vp, c, r + (n.hi - n.lo) / 2 + 20); const dx = Math.max(Math.abs(cam[0] - c[0]) - n.L / 2, 0), dz = Math.max(Math.abs(cam[2] - c[2]) - n.L / 2, 0), dy = Math.max(cam[1] - n.hi, n.lo - cam[1], 0), d = Math.max(Math.hypot(dx, dy, dz), 1), px = n.L / d * K; n.px = px; n.st = 0; if (n.er && now - n.mt > 500) while (n.st < 3 && n.er[n.st] / d * K < 1.4) n.st++; n.far = !n.vis && d > 900;
+      if (n.dirty) todo.push(n); if ((n.vis || d < 260) && n.z < zmax && px > T * (n.split ? .86 : 1)) { const q = [0, 1, 2, 3].map(i => get(n.z + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1))); if (q.every(m => m.h)) { n.split = 1; n.seen = frame - 60; q.forEach(visit); return; } for (const m of q) if (!m.h) { m.px = px; todo.push(m); } } else n.split = 0; n.leaf = frame; if (n.vis) { draw.push(n); n.seen = frame; } };
     for (let y = r0[2]; y <= r0[3]; y++) for (let x = r0[0]; x <= r0[1]; x++) { const n = get(w.zr, x, y); if (!n.h) buildNode(n, now); visit(n); }
     todo.sort((a, b) => (b.h ? 0 : 1) - (a.h ? 0 : 1) || b.px - a.px); const t = performance.now(), lim = o.rush ? 60 : 5; let k = 0; for (const n of todo) { if (k++ && performance.now() - t > lim) break; buildNode(n, now); } w.left = todo.length - k;
     const nq = draw.filter(n => !n.ts && !(n.wait > now)).sort((a, b) => b.px - a.px); for (const n of nq) { if (w.imgs >= (phone ? 5 : 8)) break; fetchTex(n); } for (let i = 0; i < 2 && w.ups.length; i++) upload(w.ups.shift(), now);
     if (!w.cd || o.rush || frame % 5 === 0) { w.cd = 1; cells(o.focus, now); } w.quiet = !nq.length && !w.imgs && !w.dems && !w.jobs && !w.ups.length && !(w.left > 0);
-    if (w.tex > CAP || w.nodes.size > CAP * 6) { const a = [...w.nodes.entries()].filter(([, n]) => n.used < frame - 30 && n.z > w.zr).sort((p, q) => p[1].used - q[1].used); for (const [k, n] of a) { if (w.tex <= CAP * .85 && w.nodes.size <= CAP * 5) break; drop(n); w.nodes.delete(k); } }
+    if (w.nodes.size > CAP * 6) { const a = [...w.nodes.entries()].filter(([, n]) => n.used < frame - 30 && n.z > w.zr).sort((p, q) => p[1].used - q[1].used); for (const [k, n] of a) { if (w.nodes.size <= CAP * 5) break; drop(n); w.nodes.delete(k); } }
+    // photos not on screen go first, then those hidden under sharper ones; the coarse ones stay as a fallback
+    if (w.tex > CAP && frame % 10 === 0) { const a = [...w.nodes.values()].filter(n => n.tex && n.z > w.zr + 1 && n.seen < frame - 40).sort((p, q) => p.seen - q.seen || p.z - q.z); for (const n of a) { if (w.tex <= CAP * .92) break; if (n.split && ![0, 1, 2, 3].every(i => w.nodes.get(key(n.z + 1, n.x * 2 + (i & 1), n.y * 2 + (i >> 1)))?.ts === 2 || n.seen < frame - 90)) continue; gl.deleteTexture(n.tex); n.tex = null; n.ts = 0; w.tex--; } }
   }
   // the surface as it is drawn right now
   let gn = null, gfr = -1;
