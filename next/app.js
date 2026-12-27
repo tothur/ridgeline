@@ -408,9 +408,11 @@ function draw(now,dt){size();const c=R.cfg;
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,sc.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
  {const q=A.pB,ps=(src,dst,x,y)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]);gl.viewport(0,0,dst.w,dst.h);bind(q.u.uT,0,src.t);gl.uniform2f(q.u.uD,x,y);tri()};gl.useProgram(q.p);ps(sc,b1,1.4/W,1.4/H);ps(b1,b2,1/b1.w,0);ps(b2,b1,0,1/b1.h);ps(b1,b3,.7/b1.w,.7/b1.h);for(let i=0;i<2;i++){const k=1+i*1.1;ps(b3,b4,k/b3.w,0);ps(b4,b3,0,k/b3.h)}}
  {const q=A.pG,g=[],h=[];for(const{e,r,big}of rects.slice(0,7)){const k=W/VW;g.push(r.left*k,r.top*k,r.width*k,r.height*k);h.push(Math.min(big||e.id==='dock'||e.id==='abar'?32:28,r.height/2,r.width/2)*k,big?1:.8,A.dark?(big?.62:.46):(big?.66:.5),0)}
-  const n=g.length/4;while(g.length<28){g.push(0,0,0,0);h.push(0,0,0,0)}
+  const n=g.length/4,gr=g.slice();while(g.length<28){g.push(0,0,0,0);h.push(0,0,0,0)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);common(q);bind(q.u.uT,0,sc.t);bind(q.u.uB,1,b1.t);bind(q.u.uB2,2,b3.t);gl.uniform2f(q.u.uR,W,H);gl.uniform4fv(q.u.uG,g);gl.uniform4fv(q.u.uH,h);gl.uniform1i(q.u.uC,n);gl.uniform1f(q.u.uDark,A.dark?1:0);gl.uniform1f(q.u.uDpr,W/VW);
-  const f=[tgt[0]-cam[0],tgt[2]-cam[2]],fl=Math.hypot(...f)||1,sx=(-sun[0]*f[1]+sun[2]*f[0])/fl;const lx=sx,ly=-Math.max(.35,sun[1]),ll=Math.hypot(lx,ly);gl.uniform2f(q.u.uL,lx/ll,ly/ll);tri()}
+  const f=[tgt[0]-cam[0],tgt[2]-cam[2]],fl=Math.hypot(...f)||1,sx=(-sun[0]*f[1]+sun[2]*f[0])/fl;const lx=sx,ly=-Math.max(.35,sun[1]),ll=Math.hypot(lx,ly);gl.uniform2f(q.u.uL,lx/ll,ly/ll);
+  // the plain picture first, then each panel with its halo; every pixel gets the same value as in one pass
+  gl.uniform1i(q.u.uC,0);tri();if(n){gl.uniform1i(q.u.uC,n);gl.enable(gl.SCISSOR_TEST);const m=41*W/VW;for(let i=0;i<n;i++){const x=Math.max(0,Math.floor(gr[i*4]-m)),y=Math.max(0,Math.floor(H-gr[i*4+1]-gr[i*4+3]-m)),x1=Math.min(W,Math.ceil(gr[i*4]+gr[i*4+2]+m)),y1=Math.min(H,Math.ceil(H-gr[i*4+1]+m));if(x1>x&&y1>y){gl.scissor(x,y,x1-x,y1-y);tri()}}gl.disable(gl.SCISSOR_TEST)}}
  names(vp);edge(now)}
 
 // the colour at the screen's edge tints the browser bar; it is asked for now and read a few frames later, so nothing waits
