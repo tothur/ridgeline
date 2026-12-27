@@ -26,6 +26,8 @@
   // open lift stop: cover on columns above a floor, drive, control cabin
   function stop(far, { p, H, floor, legs = [], cab, at, a, L = 20, g = 5.2, st = {}, more }) { const o = new Out(), y = H - .5; hood(o, p, y, { ...st, far }); if (floor) deck(o, floor); if (more) more(o, far); if (cab) hut(o, cab, far); if (!far) { for (const q of legs) post(o, q[0], q[1], y + .1, q[2] || .34); drive(o, at[0], at[1], a, L, g, y); } return o; }
 
+  Object.assign(Sights.B, { hood, drive, post, deck, hut });
+
   /* ---------- valley station, 911 m ---------- */
   const T1 = [47.228986, 12.726030], TP = [47.229028, 12.726207], TB = [47.229339, 12.726842];
   function jet1(far) { // Gletscherjet 1: high hall under one tilted roof, open towards the rope
