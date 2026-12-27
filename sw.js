@@ -1,6 +1,6 @@
 // Ridgeline offline support. The page is fetched fresh when online; versioned scripts and map tiles come from the cache.
-const SHELL = 'ridgeline-shell-v23', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
-const CORE = ['./', './app.js?v=23', './core.js?v=23', './geo.js?v=23', './world.js?v=23', './figure.js?v=23', './lifts.js?v=23', './sights.js?v=23', './kitz.js?v=23', './swiss.js?v=23', './jungfrau.js?v=23', './weather.js?v=23', './insight.js?v=23', './i18n.js?v=23', './models/bike.bin?v=23', './models/cyclist.bin?v=23', './models/boarder.bin?v=23', './models/seated.bin?v=23', './models/hiker.bin?v=23', './models/hikerw.bin?v=23', './worker.js?v=23', './garmin.js?v=23', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
+const SHELL = 'ridgeline-shell-v24', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
+const CORE = ['./', './app.js?v=24', './core.js?v=24', './geo.js?v=24', './world.js?v=24', './figure.js?v=24', './lifts.js?v=24', './sights.js?v=24', './kitz.js?v=24', './swiss.js?v=24', './jungfrau.js?v=24', './weather.js?v=24', './insight.js?v=24', './i18n.js?v=24', './models/bike.bin?v=24', './models/cyclist.bin?v=24', './models/boarder.bin?v=24', './models/seated.bin?v=24', './models/hiker.bin?v=24', './models/hikerw.bin?v=24', './worker.js?v=24', './garmin.js?v=24', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 const MAPS = /^https:\/\/((tiles\.mapterhorn\.com|tiles\.maps\.eox\.at|wmts\.geo\.admin\.ch|mapsneu\.wien\.gv\.at|orto1\.tile\.openstreetmap\.hu)\/|tiles\.openfreemap\.org\/planet\/)/;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

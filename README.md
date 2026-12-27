@@ -12,7 +12,7 @@ The layout follows the window rather than the device: a side rail and slim playe
 
 ## Cameras
 
-Orbit shows the whole ride, Drone flies behind the rider, Close rides along a few metres back, and Cinema cuts between shots. Each camera keeps its own replay speed.
+Orbit shows the whole ride; pinch or double-tap and it comes down to the rider, slowing the replay on the way. Drone follows from about 20 metres, swinging from side to side and leaning into bends. Close rides along a few metres back. The track line can be switched off under Map and light.
 
 ## Highlights, analysis and season
 
