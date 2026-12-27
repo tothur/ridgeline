@@ -62,6 +62,8 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
 - `sights.js`: landmarks around Normafa and János-hegy, modelled one by one
+- `swiss.js`: measured shapes of 93 buildings around Grindelwald, First and the Jungfrau (swissBUILDINGS3D 3.0, © swisstopo), with roof colours read from the aerial photos
+- `jungfrau.js`: decodes them and adds materials, windows and rope openings; also the First Cliff Walk and the Sphinx terrace
 - `kitz.js`: the lift buildings of Kitzsteinhorn and Maiskogel, modelled one by one; it also sets the floor height at a few lift ends
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
 
@@ -72,7 +74,7 @@ In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` t
 ## Data credits
 
 - Live terrain: [Mapterhorn and its sources](https://mapterhorn.com/attribution)
-- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo, [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2015–2016 through the openstreetmap.hu community server
+- Live imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), non-commercial use; aerial photos by swisstopo (also swissBUILDINGS3D), [basemap.at](https://basemap.at/en) and, in Hungary, [Lechner Tudásközpont](https://lechnerkozpont.hu) 2015–2016 through the openstreetmap.hu community server
 - Buildings, roads, water and woods: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/)
 - Names, pistes, lifts and roads: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL
 - Weather: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, adapted; contains Copernicus Climate Change Service information
