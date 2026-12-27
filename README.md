@@ -32,7 +32,7 @@ English and Hungarian. The app follows the device's language; the switch is unde
 
 ## Seasons
 
-The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears short sleeves, arm and leg warmers or winter kit depending on the usual temperature for that date, hour and height. That is a typical year; the weather of the day comes on top.
+The landscape follows the date of the ride. Spring climbs the mountains and autumn comes down them: fresh leaves and flowers, dry lowland grass in late summer, coloured woods, bare branches, and a snow line that moves through the year. The cyclist wears a long-sleeved top with bare legs, leg warmers and full gloves, or winter kit depending on the usual temperature for that date, hour and height. That is a typical year; the weather of the day comes on top.
 
 ## Weather
 

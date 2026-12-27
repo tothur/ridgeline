@@ -418,7 +418,7 @@ function raise(sc,T,osm){A.EI=sc.EI;A.EO=sc.EO;A.isl=!!sc.isl;A.cred=sc.cred;A.l
 // the time of year: day of the northern year, how late spring comes at this latitude, the usual snow line and how brown the lowland woods are
 const sms=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function season(t,la){const d=new Date(t);let n=(d-new Date(d.getFullYear(),0,1))/864e5;if(la<0)n=(n+182.6)%365;const L=clamp((Math.abs(la)-47)*2.4,-45,45),K=[900,900,1250,1750,2300,2800,3150,3250,3000,2500,1700,1100],m=(n/30.4375+11.5)%12,i=m|0,line=mix(K[i],K[(i+1)%12],m-i)+(47-Math.abs(la))*110;return{n,day:[n,L],line:Math.max(0,line),la:Math.abs(la),fall:Math.max(sms(266,296,n+L),1-sms(94,124,n-L))}}
-// 0 short sleeves, 1 arm and leg warmers, 2 winter kit: from the usual temperature for the date, hour, height and latitude
+// 0 bare legs, 1 leg warmers and full gloves, 2 winter kit: from the usual temperature for the date, hour, height and latitude
 function kit(se,T,t0){const h=T.e.reduce((a,b)=>a+b,0)/T.e.length,hr=new Date(t0+T.t[T.t.length>>1]*1000).getHours(),c=10.5-(se.la-47)*.75-10.5*Math.cos((se.n-20)/365*6.2832)-(h-300)*.0062+3.2*Math.cos((hr-15)/24*6.2832);return c<8.5?2:c<14?1:0}
 const midnight=t=>new Date(t).setHours(0,0,0,0),day=t=>new Date(t).toLocaleDateString(Lang.locale,{day:'numeric',month:'short',year:'numeric'});
 let busy=false,cur=null;
