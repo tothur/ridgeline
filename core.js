@@ -3,6 +3,11 @@ const Core=(()=>{
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,RAD=Math.PI/180,EQ=40075016.686;
 const mu=lo=>(lo+180)/360,mv=la=>(1-Math.asinh(Math.tan(la*RAD))/Math.PI)/2;
 
+/* ---------- what kind of day ---------- */
+// 'snow', 'foot' or 'bike' from the sport the file names, then from its title. Snowshoeing is on foot
+const FOOT=/hik|walk|trek|mountaineer|\brun|running|gyalog|túráz|kirándul|séta|futás/,SNOW=/ski|snow|board|síel|sízés|hódeszk/,BIKE=/cycl|bik|\bride|kerék|bring/;
+const kind=(ty,n='')=>{for(const s of[String(ty||'').toLowerCase().replace(/^(activity|other|training|\d+)$/,''),n.toLowerCase()])if(s){if(/snow_?shoe|hótalp/.test(s))return'foot';if(SNOW.test(s))return'snow';if(BIKE.test(s))return'bike';if(FOOT.test(s))return'foot'}return''};
+
 /* ---------- files ---------- */
 // GPX and TCX are scanned as text: a whole day at one point a second is too big for a slow XML tree on a phone
 function parse(text,file){
@@ -35,7 +40,7 @@ function fit(buf,file){const d=new DataView(buf),hs=d.getUint8(0);if(buf.byteLen
   else if(D.g===7||D.g===216){for(const[n,sz,ty]of D.f){const b=ty&31;if(D.g===7){const v=val(at,sz,ty,D.le);if(v){if(n===1)zo.hr=v;if(n===3)zo.ftp=v}}else if(n===11||n===15){const v=val(at,sz,ty,D.le);if(v)zo[n===11?'hr':'ftp']=v}else if(n===6&&b===2)zo.hz=Array.from({length:sz},(_,i)=>d.getUint8(at+i)).filter(v=>v>40&&v<250);else if(n===9&&b===4)zo.pz=Array.from({length:sz>>1},(_,i)=>d.getUint16(at+i*2,D.le)).filter(v=>v>20&&v<65535);at+=sz}}
   p+=D.n;if(D.g!==20||la==null||lo==null||stamp==null)continue;const ms=(stamp+631065600)*1000;if(!t0)t0=ms;const s=(ms-t0)/1000,n=out.t.length;if(n&&s<=out.t[n-1])continue;const a=ea??al;out.t.push(s);out.la.push(la*SEMI);out.lo.push(lo*SEMI);out.e.push(a==null?NaN:a/5-500);out.h.push(hr||0);out.p.push(pw||0);out.c.push(cd||0);out.tp.push(tc??NaN)}
  if(out.t.length<30)throw Error('This activity has no GPS track, so there is nothing to replay.');let last=out.e.find(isFinite)??0;out.e=out.e.map(v=>isFinite(v)?last=v:last);
- const ty={2:'cycling',13:'alpine_skiing',14:'snowboarding',12:'cross_country_skiing',1:'running',11:'walking',17:'hiking',21:'e_biking'}[sport]||'activity';return{n:(file||'Ride').replace(/\.\w+$/,''),ty,t0,...slim(out),...(Object.keys(zo).length?{zo}:{})}}
+ const ty={2:'cycling',13:'alpine_skiing',14:'snowboarding',12:'cross_country_skiing',1:'running',11:'walking',17:'hiking',16:'mountaineering',35:'snowshoeing',21:'e_biking'}[sport]||'activity';return{n:(file||'Ride').replace(/\.\w+$/,''),ty,t0,...slim(out),...(Object.keys(zo).length?{zo}:{})}}
 // any supported file to one ride
 async function read(buf,file){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength));if(b[0]===80&&b[1]===75){const f=(await unzip(buf))[0];if(!f)throw Error('No activity file found in that ZIP.');return read(f.data,file)}if(b[8]===46&&b[9]===70&&b[10]===73&&b[11]===84)return fit(buf,file);return parse(new TextDecoder().decode(buf),file)}
 const pack=r=>{const d=(a,k)=>{let p=0;return a.map(v=>{const q=Math.round(v*k),o=q-p;p=q;return o})};return{n:r.n,ty:r.ty,t0:r.t0,t:d(r.t,1),la:d(r.la,1e6),lo:d(r.lo,1e6),e:d(r.e,10),h:d(r.h,1),osm:r.osm,title:r.title}};
@@ -43,30 +48,42 @@ const unpack=j=>{const u=(a,k)=>{let p=0;return a.map(v=>(p+=v)/k)};return{...j,
 
 /* ---------- cleaning and splitting ---------- */
 function gauss(a,sig,brk){const n=a.length,o=new Float32Array(n),R=Math.ceil(sig*3),w=[];for(let i=0;i<=R;i++)w.push(Math.exp(-i*i/2/sig/sig));for(let i=0;i<n;i++){let s=a[i],c=1;for(let k=1;k<=R&&i-k>=0&&!(brk&&brk[i-k+1]);k++){s+=a[i-k]*w[k];c+=w[k]}for(let k=1;k<=R&&i+k<n&&!(brk&&brk[i+k]);k++){s+=a[i+k]*w[k];c+=w[k]}o[i]=s/c}return o}
+// stretches of a hike that were ridden: height changes no walker manages, kept up for minutes. Runners may go down fast
+function lifted(t,x,z,e,brk,run){const n=t.length,o=new Uint8Array(n);let l=0,r=0;for(let i=0;i<n;i++){while(t[i]-t[l]>25)l++;while(r<n-1&&t[r+1]-t[i]<=25)r++;const dt=t[r]-t[l];if(dt<10)continue;const dh=(e[r]-e[l])/dt,v=Math.hypot(x[r]-x[l],z[r]-z[l])/dt;if(v>1.7&&(dh>.55||dh<-(run?1.3:.75)))o[i]=1}
+ const S=[];for(let i=0;i<n;i++)if(o[i]){let j=i;while(j<n-1&&o[j+1])j++;const p=S[S.length-1];if(p&&t[i]-t[p[1]]<75)p[1]=j;else S.push([i,j]);i=j}o.fill(0);let any=0;for(const[a,b]of S){if(t[b]-t[a]<80||Math.abs(e[b]-e[a])<70)continue;o.fill(1,a,b+1);any=1}return any?o:null}
 function process(raw,box){
  const n=raw.t.length;let a=90,b=-90,c=180,d=-180;for(let i=0;i<n;i++){a=Math.min(a,raw.la[i]);b=Math.max(b,raw.la[i]);c=Math.min(c,raw.lo[i]);d=Math.max(d,raw.lo[i])}
  if(box)[a,b,c,d]=box;const la0=(a+b)/2,lo0=(c+d)/2,S=EQ*Math.cos(la0*RAD),u0=mu(lo0),v0=mv(la0),proj=(la,lo)=>[(mu(lo)-u0)*S,(mv(la)-v0)*S];
- const t=Float32Array.from(raw.t),X=new Float32Array(n),Z=new Float32Array(n),brk=new Uint8Array(n);for(let i=0;i<n;i++){const p=proj(raw.la[i],raw.lo[i]);X[i]=p[0];Z[i]=p[1];if(i&&t[i]-t[i-1]>20)brk[i]=1}
- const x=gauss(X,1.6,brk),z=gauss(Z,1.6,brk),e=gauss(raw.e,3,brk),h=gauss(raw.h,2,brk),v=new Float32Array(n),vr=new Float32Array(n),q=new Float32Array(n);
+ const t=Float32Array.from(raw.t),X=new Float32Array(n),Z=new Float32Array(n),brk=new Uint8Array(n);for(let i=0;i<n;i++){const p=proj(raw.la[i],raw.lo[i]);X[i]=p[0];Z[i]=p[1]}
+ const known=kind(raw.ty,raw.n),step=(()=>{const d=[];for(let i=1;i<n;i+=1+(n>>9))d.push(t[i]-t[i-1]);return d.sort((a,b)=>a-b)[d.length>>1]||1})();let foot=known==='foot';
+ // a file that names no sport: a day at walking pace is a hike
+ if(!known){const v=[];for(let i=20;i<n;i+=10){const dt=t[i]-t[i-20],d=Math.hypot(X[i]-X[i-20],Z[i]-Z[i-20])/dt;if(dt<400&&d>.35)v.push(d)}v.sort((a,b)=>a-b);foot=v.length>8&&v[v.length>>1]<1.9&&v[v.length*.9|0]<3}
+ // walkers' watches save power with fewer points, so only a long silence is a gap; slow steps need more smoothing
+ for(let i=1;i<n;i++){const dt=t[i]-t[i-1];if(dt>(foot?90:20)||foot&&dt>20&&Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1])>dt*2.5)brk[i]=1}
+ const FS=foot?clamp(5/step,.8,5):0,MV=foot?.28:.5,WN=foot?Math.max(12,Math.round(45/step)):12;
+ const x=gauss(X,FS||1.6,brk),z=gauss(Z,FS||1.6,brk),e=gauss(raw.e,3,brk),h=gauss(raw.h,2,brk),v=new Float32Array(n),vr=new Float32Array(n),q=new Float32Array(n);
  for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<2&&!brk[l])l--;while(r<n-1&&r-i<2&&!brk[r+1])r++;const dt=t[r]-t[l];if(dt>0){v[i]=Math.hypot(x[r]-x[l],z[r]-z[l])/dt}}
- const vs=gauss(v,1.2,brk),dist=new Float32Array(n);for(let i=1;i<n;i++){const s=brk[i]?0:Math.hypot(x[i]-x[i-1],z[i]-z[i-1]);dist[i]=dist[i-1]+(vs[i]>.5?s:0)}
- for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<12&&!brk[l]&&dist[i]-dist[l]<45)l--;while(r<n-1&&r-i<12&&!brk[r+1]&&dist[r]-dist[i]<45)r++;const s=dist[r]-dist[l],dh=e[r]-e[l];q[i]=s>14?clamp(dh/s,-1,1):0;vr[i]=t[r]>t[l]?dh/(t[r]-t[l]):0}
+ const vs=gauss(v,foot?Math.max(1.2,FS*.6):1.2,brk),lift=foot?lifted(t,x,z,e,brk,/run|fut/.test(raw.ty)):null,dist=new Float32Array(n);for(let i=1;i<n;i++){const s=brk[i]||lift&&lift[i]?0:Math.hypot(x[i]-x[i-1],z[i]-z[i-1]);dist[i]=dist[i-1]+(vs[i]>MV?s:0)}
+ for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<WN&&!brk[l]&&dist[i]-dist[l]<45)l--;while(r<n-1&&r-i<WN&&!brk[r+1]&&dist[r]-dist[i]<45)r++;const s=dist[r]-dist[l],dh=e[r]-e[l];q[i]=s>14?clamp(dh/s,-1,1):0;vr[i]=t[r]>t[l]?dh/(t[r]-t[l]):0}
  const gr=gauss(q,2.5,brk);
- let drop=0;for(let i=1;i<n;i++)drop+=Math.max(0,-(e[i]-e[i-1]));const snow=/ski|snow|board|síel|sízés|hódeszk/.test(raw.ty+' '+raw.n.toLowerCase())||(!/cycl|bik|ride|run|hik|walk|kerék/.test(raw.ty)&&drop>1500&&vs.some(s=>s>12));
+ let drop=0;for(let i=1;i<n;i++)drop+=Math.max(0,-(e[i]-e[i-1]));const snow=known==='snow'||(!known&&!foot&&drop>1500&&vs.some(s=>s>12));
  // turning points of the altitude curve
- const TH=snow?30:32,piv=[0];let dir=0,hi=0,lo=0;for(let i=1;i<n;i++){if(e[i]>e[hi])hi=i;if(e[i]<e[lo])lo=i;if(dir>=0&&e[hi]-e[i]>TH){if(dir>0||hi>0)piv.push(hi);dir=-1;lo=i}else if(dir<=0&&e[i]-e[lo]>TH){if(dir<0||lo>0)piv.push(lo);dir=1;hi=i}}piv.push(n-1);
- const s=new Int16Array(n),segs=[],put=(k,i0,i1)=>{if(i1<=i0)return;const l=segs[segs.length-1];if(l&&l.k===k&&k==='I')l.i1=i1;else segs.push({k,i0,i1})};
+ const TH=snow?30:32,s=new Int16Array(n),segs=[],put=(k,i0,i1)=>{if(i1<=i0)return;const l=segs[segs.length-1];if(l&&l.k===k&&k==='I')l.i1=i1;else segs.push({k,i0,i1})};
+ const split=(A,B)=>{const piv=[A];let dir=0,hi=A,lo=A;for(let i=A+1;i<=B;i++){if(e[i]>e[hi])hi=i;if(e[i]<e[lo])lo=i;if(dir>=0&&e[hi]-e[i]>TH){if(dir>0||hi>A)piv.push(hi);dir=-1;lo=i}else if(dir<=0&&e[i]-e[lo]>TH){if(dir<0||lo>A)piv.push(lo);dir=1;hi=i}}piv.push(B);
  for(let p=1;p<piv.length;p++){const i0=piv[p-1],i1=piv[p];if(i1-i0<2)continue;const dh=e[i1]-e[i0];
   if(snow){const up=dh>TH*.8,dn=dh<-TH*.8;if(!up&&!dn){put('I',i0,i1);continue}let f=i0,g=i1;if(up){while(f<g&&vr[f]<.25)f++;while(g>f&&vr[g]<.25)g--}else{while(f<g&&vs[f]<1.8)f++;while(g>f&&vs[g]<1.8)g--}put('I',i0,f);put(up?'L':'R',f,g);put('I',g,i1)}
-  else put(dh>TH*.8?'C':dh<-TH*.8?'D':'F',i0,i1)}
+  else put(dh>TH*.8?'C':dh<-TH*.8?'D':'F',i0,i1)}};
+ // a cable car on the way splits a hike in two
+ if(lift){let a=0;for(let i=0;i<n;i++)if(lift[i]&&!(i&&lift[i-1])){let j=i;while(j<n-1&&lift[j+1])j++;if(i-a>2)split(a,i);put('L',i,j);a=i=j}if(n-1-a>2)split(a,n-1)}else split(0,n-1);
  segs.forEach((g,j)=>{for(let i=g.i0+(j?1:0);i<=g.i1;i++)s[i]=j});segs.forEach((g,j)=>{g.i0=-1;for(let i=0;i<n;i++)if(s[i]===j){if(g.i0<0)g.i0=i;g.i1=i}});
- for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>1&&!brk[i])g.move+=t[i]-t[i-1]}
+ for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1]}
  // climbed metres with a 3 m threshold so sensor noise does not count
- let up=0,ref=e[0],mv_=0;for(let i=1;i<n;i++){if(e[i]>ref+3){up+=e[i]-ref;ref=e[i]}else if(e[i]<ref-3)ref=e[i];if(vs[i]>.8&&!brk[i])mv_+=t[i]-t[i-1]}
- return{n,t,x,z,e,h,dist,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,snow,la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,move:mv_,real:true}}
+ let up=0,down=0,ref=e[0],mv_=0;for(let i=1;i<n;i++){if(lift&&lift[i]){ref=e[i];continue}if(e[i]>ref+3){up+=e[i]-ref;ref=e[i]}else if(e[i]<ref-3){down+=ref-e[i];ref=e[i]}if(vs[i]>(foot?MV:.8)&&!brk[i])mv_+=t[i]-t[i-1]}
+ return{n,t,x,z,e,h,dist,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}
 
 /* ---------- names from OpenStreetMap ---------- */
-function osmParse(j){const P=[],L=[],N=[];for(const e of j.elements||[]){const t=e.tags||{};if(e.type==='node'){if(t.name)N.push([t.name,e.lat,e.lon,parseFloat(t.ele)||0,t.natural==='peak'?1:0])}else if(e.geometry){const g=e.geometry.map(p=>[p.lat,p.lon]);if(t.aerialway)L.push({n:t.name||'Lift',t:t.aerialway,c:t['aerialway:occupancy'],b:t['aerialway:bubble']==='yes'?1:0,g:[...g]});else{const no=t['piste:ref']||t.ref||((/^\d+[a-z]?/.exec(t['piste:name']||t.name||''))||[''])[0];P.push({n:(t['piste:name']||t.name||'').replace(/^\d+[a-z]?\s*/,''),no,d:(t['piste:difficulty']||'-')[0],g})}}}return{P,L,N,v:2}}
+const PLACE=/hut|viewpoint/;
+function osmParse(j){const P=[],L=[],N=[];for(const e of j.elements||[]){const t=e.tags||{};if(e.type==='node'){if(t.name)N.push([t.name,e.lat,e.lon,parseFloat(t.ele)||0,t.natural==='peak'?1:0])}else if(e.geometry&&PLACE.test(t.tourism)){const p=e.geometry[0];if(t.name)N.push([t.name,p.lat,p.lon,parseFloat(t.ele)||0,0])}else if(e.geometry){const g=e.geometry.map(p=>[p.lat,p.lon]);if(t.aerialway)L.push({n:t.name||'Lift',t:t.aerialway,c:t['aerialway:occupancy'],b:t['aerialway:bubble']==='yes'?1:0,g:[...g]});else{const no=t['piste:ref']||t.ref||((/^\d+[a-z]?/.exec(t['piste:name']||t.name||''))||[''])[0];P.push({n:(t['piste:name']||t.name||'').replace(/^\d+[a-z]?\s*/,''),no,d:(t['piste:difficulty']||'-')[0],g})}}}return{P,L,N,v:2}}
 function name(T,osm){const near=(p,lines,R)=>{let b=R,o=null;for(const l of lines)for(let i=1;i<l.p.length;i++){const a=l.p[i-1],c=l.p[i],dx=c[0]-a[0],dz=c[1]-a[1],L=dx*dx+dz*dz,f=L?clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L,0,1):0,d=Math.hypot(p[0]-a[0]-f*dx,p[1]-a[1]-f*dz);if(d<b){b=d;o=l}}return o};
  const P=(osm?.P||[]).map(l=>({...l,p:l.g.map(a=>T.proj(a[0],a[1]))})),L=(osm?.L||[]).map(l=>({...l,p:l.g.map(a=>T.proj(a[0],a[1]))}));let k=0,c=0;
  for(const g of T.segs){const vote=(ls,R)=>{const m=new Map();for(let i=g.i0;i<=g.i1;i+=6){const o=near([T.x[i],T.z[i]],ls,R);if(o){const key=o.no?'#'+o.no:o.n;if(!key)continue;const w=m.get(key)||{c:0,o};w.c++;if(!w.o.n&&o.n)w.o=o;m.set(key,w)}}return[...m.values()].sort((a,b)=>b.c-a.c)[0]};
@@ -121,7 +138,7 @@ async function live(T,say,world){
  const o=cvs(768,768),og=o.getContext('2d',{willReadFrequently:true});og.drawImage(so.c,0,0,768,768);
  return{EI,EO,bare,hi:{h:hi,f:wood(g,1024,hi,EI),n:1024},ho:{h:ho,f:wood(og,768,ho,EO),n:768},ai:si.c,ao:so.c,cred}}
 async function osmFetch(T,E){const d=E/2/111320,la=T.la0,lo=T.lo0,k=1/Math.cos(la*RAD),b=[la-d,lo-d*k,la+d,lo+d*k].map(v=>v.toFixed(4)).join(),w=[la-.09,lo-.13,la+.09,lo+.13].map(v=>v.toFixed(4)).join();
- const q=`[out:json][timeout:25];(${T.snow?`way["piste:type"="downhill"](${b});way["aerialway"~"gondola|chair|cable|drag|t-bar|platter|mixed|j-bar|magic"](${b});`:''}node["natural"="peak"]["name"]["ele"](${w});node["place"~"town|village|suburb"]["name"](${w}););out tags geom;`;
+ const q=`[out:json][timeout:25];(${T.snow?`way["piste:type"="downhill"](${b});way["aerialway"~"gondola|chair|cable|drag|t-bar|platter|mixed|j-bar|magic"](${b});`:''}${T.foot?`way["aerialway"~"gondola|chair|cable|mixed"](${b});nwr["tourism"~"alpine_hut|wilderness_hut"]["name"](${w});node["natural"="saddle"]["name"](${w});`:''}node["natural"="peak"]["name"]["ele"](${w});node["place"~"town|village|suburb"]["name"](${w}););out tags geom;`;
  let r;for(let i=0;i<3;i++){if(i)await new Promise(k=>setTimeout(k,20000*i));r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})}).catch(e=>{if(i===2||!i&&location.protocol==='file:')throw e;return null});if(r&&(r.ok||r.status===400))break}if(!r||!r.ok)throw Error('Names are unavailable right now ('+r.status+')');return osmParse(await r.json())}
 
 /* ---------- rides kept in this browser ---------- */
@@ -141,5 +158,5 @@ const store={wait,meta,
  put:({id,raw})=>raw.t?run(['data','meta'],'readwrite',(a,m)=>{a.put({id,...enc(raw)});m.put({id,raw:meta(raw)})}):run(['meta'],'readwrite',m=>{m.put({id,raw:meta(raw)})}),
  full:async id=>{const[a,m]=[await run(['data'],'readonly',s=>s.get(id)),await run(['meta'],'readonly',s=>s.get(id))];if(!a||!m)throw Error('This ride is no longer on this device.');const{id:_,...o}=dec(a);return{...m.raw,...o}},
  del:id=>run(['data','meta'],'readwrite',(a,m)=>{a.delete(id);m.delete(id)})};
-return{parse,read,fit,unzip,pack,unpack,process,name,osmParse,osmFetch,altimeter,live,warm,extent,store,mu,mv,EQ}})();
+return{parse,read,fit,unzip,pack,unpack,process,kind,name,osmParse,osmFetch,altimeter,live,warm,extent,store,mu,mv,EQ}})();
 if(typeof module!=='undefined')module.exports=Core;
