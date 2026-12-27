@@ -290,7 +290,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 /* ---------- names ---------- */
 function names(vp){const box=rects.map(a=>a.r),used=[rects.hud];
  for(const n of A.nm){const[x,y,z]=n.p,w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],X=((vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w*.5+.5)*VW,Y=(.5-(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w*.5)*VH;let ok=S.nam&&w>(n.far?45:120)&&w<(n.far||33000)&&X>0&&X<VW&&Y>0&&Y<VH;
-  if(ok&&(n.f=(n.f||0)+1)%6===1){n.v=1;for(let i=1;i<40;i++){const f=i/40;if(ground(mix(cam[0],x,f),mix(cam[2],z,f))>mix(cam[1],y,f)+4){n.v=0;break}}}
+  if(ok&&(n.f=(n.f||0)+1)%6===1){n.v=1;const l=Math.hypot(x-cam[0],z-cam[2]);for(let i=1;i<48;i++){const f=(i/48)**2.4;if(ground(mix(cam[0],x,f),mix(cam[2],z,f))>mix(cam[1],y,f)+Math.min(4,.3+f*l*.01)){n.v=0;break}}}
   const r={left:X-n.w/2,right:X+n.w/2,top:Y-(n.pk?46:n.two?38:24),bottom:Y};ok=ok&&n.v&&![...box,...used].some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)&&r.left>2&&r.right<VW-2;
   if(ok){used.push(r);n.e.style.transform=`translate(${(X-n.w/2).toFixed(1)}px,${(Y-(n.pk?46:n.two?38:24)).toFixed(1)}px)`}n.e.style.opacity=ok?1:0}}
 
@@ -326,8 +326,8 @@ function camera(p,dt){const bike=!R.snow,y=p.lift?p.y:ride(p.x,p.z),cut=C.snap,r
  {const c=course(S.w-(bike?2.2:1.6),S.w+(bike?1.4:1.2));if(c!=null)C.cyaw=turn(C.cyaw||0,c,ez(Math.min(9,2.2*Math.max(1,rt/2))))}
  const far=cut||Math.hypot(C.fx-p.x,C.fz-p.z)>5000,e=far?1:1-Math.exp(-dt*Math.max(5,rt*.9)),tight=S.cam!=='exp'||!R.area&&C.dist<700;C.fx=tight?p.x:mix(C.fx,p.x,e);C.fz=tight?p.z:mix(C.fz,p.z,e);C.fy=far?y:mix(C.fy,y,1-Math.exp(-dt*(tight?Math.max(9,rt*2.5):3.5)));if(tight)C.fy=clamp(C.fy,y-.45,y+.45);C.tm=(C.tm||0)+dt;
  let yaw,pit,dis,t,clr=35,mar=12;
- // woods around the rider: the drone looks down more steeply, and the eye adapts to the shade
- {let n=0;if(lvw())for(const[u,v]of[[0,0],[22,0],[-22,0],[0,22],[0,-22]])n+=Math.abs(WD.top(p.x+u,p.z+v)-16)<.1?.2:0;C.wd=mix(C.wd||0,n,ez(.6))}C.exp=mix(C.exp||1,S.cam==='cls'?1+C.wd*.85:S.cam==='drn'?1+C.wd*.6:1,ez(1.5));
+ // woods around the rider: near cameras stay low under the crowns, and the eye adapts to the shade
+ {let n=0;if(lvw())for(const[u,v]of[[0,0],[22,0],[-22,0],[0,22],[0,-22]])n+=Math.abs(WD.top(p.x+u,p.z+v)-16)<.1?.2:0;C.wd=mix(C.wd||0,n,ez(.6))}C.exp=mix(C.exp||1,S.cam!=='exp'||!R.area&&C.dist<42?1+C.wd*.85:1,ez(1.5));
  C.idle+=dt;const f0=C.oy??C.fyaw;C.oy=C.fyaw;C.roll=mix(C.roll||0,S.cam==='drn'&&!calm&&!cut&&dt>0?clamp(-Math.atan2(Math.sin(C.fyaw-f0),Math.cos(C.fyaw-f0))/dt*.22,-.085,.085):0,ez(1.3));
  if(S.cam==='exp'){if(!calm&&!pts.size&&S.play)C.yaw+=dt*.022*sst(2,6,C.idle);if(C.goal)C.dist*=(C.goal/C.dist)**(1-Math.exp(-dt*(R.area?1.6:2.2)));
   if(R.area){if(!C.pan)[C.gx,C.gz]=centre(frame(),p);if(C.gx!=null){C.x=mix(C.x,C.gx,1-Math.exp(-dt*2));C.z=mix(C.z,C.gz,1-Math.exp(-dt*2))}C.y=mix(C.y,ground(C.x,C.z),1-Math.exp(-dt*3));t=[C.x,C.y,C.z]}
@@ -336,13 +336,13 @@ function camera(p,dt){const bike=!R.snow,y=p.lift?p.y:ride(p.x,p.z),cut=C.snap,r
    if(C.lx!=null){const j=Math.hypot(X-C.lx,Z-C.lz);if(j>C.dist*8)C.rx=C.rz=0;else if(cut||j>20+rt*dt*60){C.rx+=C.lx-X;C.rz+=C.lz-Z}}C.lx=X;C.lz=Z;const k=Math.exp(-dt*3);C.rx*=k;C.rz*=k;
    C.x=X+C.ox+C.rx;C.z=Z+C.oz+C.rz;const g=ground(C.x,C.z),m=(1-sst(80,650,C.dist))*(1-sst(.15,.6,Math.hypot(C.ox+C.rx,C.oz+C.rz)/C.dist));C.y=Math.abs(g-C.y)>C.dist*3?g:mix(C.y,g,1-Math.exp(-dt*(3+m*6)));t=[C.x,mix(C.y,C.fy+1+C.dist*.02,m),C.z];pacing()}
   // near the rider the camera sinks, so the mountains come into the picture
-  yaw=C.yaw;pit=R.area?C.pitch:Math.max(Math.min(C.pitch,.05),C.pitch-.24*(1-sst(25,500,C.dist)));dis=C.dist;clr=clamp(dis*.05,1.2,35);mar=clamp(dis*.05,.7,12)}
+  yaw=C.yaw;pit=R.area?C.pitch:Math.max(Math.min(C.pitch,.05),C.pitch-.24*(1-sst(25,500,C.dist)));if(!R.area&&C.wd>.01)pit=mix(pit,Math.min(pit,.17),C.wd*(1-sst(30,42,C.dist)));dis=C.dist;clr=clamp(dis*.05,1.2,35);mar=clamp(dis*.05,.7,12)}
  else if(S.cam==='cls'){yaw=C.cyaw+C.uy;pit=clamp((p.lift?.10:.19)+C.up,-.02,1.45);dis=(p.L&&!p.tow?({'3s':17,jig:19,fut:14,gon:12}[p.L.t]||9.5):p.lift?9:R.foot?4.6:bike?5.2:5.4)*C.ud;if(p.L){const c=/^(chr|chf|mix)$/.test(p.L.t);yaw+=p.tow?.95:c?2.3:1.2;pit-=p.tow?.05:.07;if(p.tow)dis*=1.25}t=[C.fx,C.fy+1.2+dis*.05,C.fz];clr=1;mar=.55;if(!lvw()){dis*=30;pit+=.12;clr=20;mar=10}}
  else{// the drone keeps close, swings slowly from one side to the other, drops back at speed and leans into bends; it holds still for a while after a touch
-  C.dr=mix(C.dr??1,calm||C.idle<4?0:1,1-Math.exp(-dt*.7));const a=C.dr,v=clamp(p.v/(R.foot?6:45),0,1);yaw=C.fyaw+C.uy+a*(.72*Math.sin(C.tm*.11)+.28*Math.sin(C.tm*.047+1));pit=clamp(.19+C.wd*.42+a*.07*Math.sin(C.tm*.083+.6)+C.up,.03,1.5);
-  dis=(p.L&&!p.tow?34:R.foot?12.5:bike?19:18)*C.ud*(.85+.35*v)*(1+a*.14*Math.sin(C.tm*.067));if(!lvw())dis*=22;const h=dis*.10;t=[C.fx-Math.sin(C.fyaw)*h,C.fy+.95+dis*.03,C.fz-Math.cos(C.fyaw)*h];clr=clamp(dis*.15,1.8,8);mar=clamp(dis*.07,.8,5)}
+  C.dr=mix(C.dr??1,calm||C.idle<4?0:1,1-Math.exp(-dt*.7));const a=C.dr,v=clamp(p.v/(R.foot?6:45),0,1);yaw=C.fyaw+C.uy+a*(.72*Math.sin(C.tm*.11)+.28*Math.sin(C.tm*.047+1));pit=clamp(.19-C.wd*.05+a*.07*(1-C.wd*.7)*Math.sin(C.tm*.083+.6)+C.up,.03,1.5);
+  dis=(p.L&&!p.tow?34:R.foot?12.5:bike?19:18)*C.ud*(.85+.35*v)*(1-C.wd*.35)*(1+a*.14*Math.sin(C.tm*.067));if(!lvw())dis*=22;const h=dis*.10;t=[C.fx-Math.sin(C.fyaw)*h,C.fy+.95+dis*.03,C.fz-Math.cos(C.fyaw)*h];clr=clamp(dis*.15,1.8,8);mar=clamp(dis*.07,.8,5)}
  const cp=Math.cos(pit),EO=A.out?A.EO:A.EI*1.7,lim=EO*.47;let ex=t[0]+Math.sin(yaw)*cp*dis,ez_=t[2]+Math.cos(yaw)*cp*dis,ey=t[1]+Math.sin(pit)*dis;ex=clamp(ex,-lim,lim);ez_=clamp(ez_,-lim,lim);
- const near_=dis<700&&WD&&WD.live(),tp=near_?(x,z)=>{const h=WD.top(x,z);return h>15.9&&h<16.1&&S.cam==='cls'?0:h}:()=>0;let mn=ground(ex,ez_)+clr+Math.min(dis,2500)*.02+tp(ex,ez_)*1.1;for(let i=1;i<8;i++){const f=i/8,gx=mix(t[0],ex,f),gz=mix(t[2],ez_,f),h=f>.2?tp(gx,gz):0,g=ground(gx,gz)+mar+(h===16?0:h),line=t[1]+(g-t[1])/f;if(f>.18)mn=Math.max(mn,Math.min(line,ey+dis*.8))}
+ const near_=dis<700&&WD&&WD.live(),tp=near_?(x,z)=>{const h=WD.top(x,z);return h>15.9&&h<16.1&&(S.cam==='cls'||dis<42)?0:h}:()=>0;let mn=ground(ex,ez_)+clr+Math.min(dis,2500)*.02+tp(ex,ez_)*1.1;for(let i=1;i<8;i++){const f=i/8,gx=mix(t[0],ex,f),gz=mix(t[2],ez_,f),h=f>.2?tp(gx,gz):0,g=ground(gx,gz)+mar+(h===16?0:h),line=t[1]+(g-t[1])/f;if(f>.18)mn=Math.max(mn,Math.min(line,ey+dis*.8))}
  if(ey<mn)C.lift=mix(C.lift||0,mn-ey,cut?1:1-Math.exp(-dt*(tight?7:4)));else C.lift=mix(C.lift||0,0,cut?1:1-Math.exp(-dt*(tight?3:1.5)));ey=Math.max(ey+(C.lift||0),ground(ex,ez_)+Math.min(clr,20)*.7+(h=>h===16?0:h)(tp(ex,ez_)));
  cam=[ex,ey,ez_];tgt=t;return Math.hypot(ex-t[0],ey-t[1],ez_-t[2])}
 
