@@ -121,8 +121,8 @@ const Sights = (() => {
   const KIND = { 1: 'Children’s Railway', 2: 'Cog railway', 3: 'Libegő' };
   const near = (la, lo, dLa, dLo) => LIST.filter(s => Math.abs(s.la - la) < dLa && Math.abs(s.lo - lo) < dLo);
   // where they stand: ground height from a few points of the footprint, plus the circles that trees and generic houses must leave free
-  const place = (s, proj, ground) => { const [x, z] = proj(s.la, s.lo), p = s.ref || [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]], h = p.map(q => ground(x + q[0], z + q[1])); return { ...s, x, z, y: h.reduce((a, b) => a + b, 0) / h.length }; };
+  const place = (s, proj, ground) => { const [x, z] = proj(s.la, s.lo), p = s.ref || [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]], h = p.map(q => ground(x + q[0], z + q[1])); return { ...s, id: LIST.indexOf(s), x, z, y: h.reduce((a, b) => a + b, 0) / h.length }; };
   const clear = (s, proj) => { const [x, z] = proj(s.la, s.lo); return [...(s.r ? [[x, z, s.r]] : []), ...(s.open || []).map(q => [x + q[0], z + q[1], q[2]])]; };
-  return { LIST, KIND, near, place, clear };
+  return { LIST, KIND, near, place, clear, B: { quad, face, nrm, cross, sub, area, walls, lid, grow, slab, frame, roof, openings, PLA, WIN, PLK, SEAM, CON, RUB, PAINT, METAL } };
 })();
 if (typeof module !== 'undefined') module.exports = Sights;
