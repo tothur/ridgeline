@@ -21,7 +21,7 @@
   // tyres and rail that push the cabins along, on both sides under the cover
   function drive(o, x, z, a, L, g, y) { const f = frame(x, z, a); for (const s of [-1, 1]) for (let u = -L / 2; u <= L / 2; u += 1.1) { const q = f(u, s * g / 2); lathe(o, [q[0], y - .05, q[1]], [-Math.sin(a), 0, Math.cos(a)], [[0, -.09], [.24, -.09], [.24, .09], [0, .09]], [34, 35, 37], PAINT, .8, 0, 8); } }
   // paved floor with an edge
-  const deck = (o, p, d = -8, col = CONC, top = [172, 170, 164], y = .1) => { walls(o, p, d, y, col, CON, .95); lid(o, p, y, top, CON, .95); };
+  const deck = (o, p, d = -8, col = CONC, top = [172, 170, 164], y = .3) => { walls(o, p, d, y, col, CON, .95); lid(o, p, y, top, CON, .95); };
   const hut = (o, [x, z, a, L, W, h, col = GREY, m = SEAM], far) => { const p = rect(x, z, a, L, W); walls(o, p, -5, h, col, m); slab(o, grow(p, .2), h, h + .2, COAL, PAINT, CON, ROOFG); if (!far) { for (const i of [0, 2]) glass(o, p, i, 1, h - 1.5, { w: 1.2, rows: 1, a: .5, b: .5, door: 0 }); glass(o, p, 1, 1, h - 1.5, { w: 1.2, rows: 1, a: .4, b: .4, door: 0 }); } };
   // open lift stop: cover on columns above a floor, drive, control cabin
   function stop(far, { p, H, floor, legs = [], cab, at, a, L = 20, g = 5.2, st = {}, more }) { const o = new Out(), y = H - .5; hood(o, p, y, { ...st, far }); if (floor) deck(o, floor); if (more) more(o, far); if (cab) hut(o, cab, far); if (!far) { for (const q of legs) post(o, q[0], q[1], y + .1, q[2] || .34); drive(o, at[0], at[1], a, L, g, y); } return o; }

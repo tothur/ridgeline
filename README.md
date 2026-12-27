@@ -62,6 +62,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
 - `sights.js`: landmarks around Normafa and János-hegy, modelled one by one
+- `kitz.js`: the lift buildings of Kitzsteinhorn and Maiskogel, modelled one by one; it also sets the floor height at a few lift ends
 - `garmin.js`, `garmin-relay/`: optional Garmin connection through your own private relay
 
 If map tiles cannot be reached, the terrain is rebuilt from the altitude recorded in the file.
