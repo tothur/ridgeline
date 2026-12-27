@@ -305,7 +305,6 @@ new ResizeObserver(()=>{if(R){drawProf();rectAt=0;wake(400)}}).observe($('pc'));
 
 /* ---------- camera ---------- */
 let cam=[0,3000,9000],tgt=[0,1500,0];
-// Cinema shots: yaw, pitch, distance, drift
 // the rider's line without GPS jitter
 const pose=w=>{const m=at(R,w);if(!m.lift||!R.lL)return m;const i=m.i,k=R.lL[i];if(k<0)return R.segs[m.s].on3?{...m,lift:false}:m;const L=A.lf.list[k];if(!L)return m;const j=Math.min(i+1,R.n-1),f=R.lL[j]===k?clamp((w-R.w[i])/((R.w[j]-R.w[i])||1),0,1):0,s=mix(R.lS[i],R.lS[j]||0,f),o=Lifts.on(L,s,1),t=L.t==='tbr'||L.t==='plt';
  // cabins and chairs hang from the rope; on a drag lift you stand on the snow under it
@@ -336,10 +335,11 @@ function camera(p,dt){const bike=!R.snow,y=p.lift?p.y:ride(p.x,p.z),cut=C.snap,r
    const F=frame(),n=1-sst(.30,.92,C.dist/F.d),c=centre(F,p),X=mix(c[0],p.x,n),Z=mix(c[1],p.z,n),dn=Math.min(1,C.dist/(C.ld||C.dist))**1.5;C.ld=C.dist;C.ox*=dn;C.oz*=dn;
    if(C.lx!=null){const j=Math.hypot(X-C.lx,Z-C.lz);if(j>C.dist*8)C.rx=C.rz=0;else if(cut||j>20+rt*dt*60){C.rx+=C.lx-X;C.rz+=C.lz-Z}}C.lx=X;C.lz=Z;const k=Math.exp(-dt*3);C.rx*=k;C.rz*=k;
    C.x=X+C.ox+C.rx;C.z=Z+C.oz+C.rz;const g=ground(C.x,C.z),m=(1-sst(80,650,C.dist))*(1-sst(.15,.6,Math.hypot(C.ox+C.rx,C.oz+C.rz)/C.dist));C.y=Math.abs(g-C.y)>C.dist*3?g:mix(C.y,g,1-Math.exp(-dt*(3+m*6)));t=[C.x,mix(C.y,C.fy+1+C.dist*.02,m),C.z];pacing()}
-  yaw=C.yaw;pit=C.pitch;dis=C.dist;clr=clamp(dis*.05,1.2,35);mar=clamp(dis*.05,.7,12)}
+  // near the rider the camera sinks, so the mountains come into the picture
+  yaw=C.yaw;pit=R.area?C.pitch:Math.max(Math.min(C.pitch,.05),C.pitch-.24*(1-sst(25,500,C.dist)));dis=C.dist;clr=clamp(dis*.05,1.2,35);mar=clamp(dis*.05,.7,12)}
  else if(S.cam==='cls'){yaw=C.cyaw+C.uy;pit=clamp((p.lift?.10:.19)+C.up,-.02,1.45);dis=(p.L&&!p.tow?({'3s':17,jig:19,fut:14,gon:12}[p.L.t]||9.5):p.lift?9:R.foot?4.6:bike?5.2:5.4)*C.ud;if(p.L){const c=/^(chr|chf|mix)$/.test(p.L.t);yaw+=p.tow?.95:c?2.3:1.2;pit-=p.tow?.05:.07;if(p.tow)dis*=1.25}t=[C.fx,C.fy+1.2+dis*.05,C.fz];clr=1;mar=.55;if(!lvw()){dis*=30;pit+=.12;clr=20;mar=10}}
  else{// the drone keeps close, swings slowly from one side to the other, drops back at speed and leans into bends; it holds still for a while after a touch
-  C.dr=mix(C.dr??1,calm||C.idle<4?0:1,1-Math.exp(-dt*.7));const a=C.dr,v=clamp(p.v/(R.foot?6:45),0,1);yaw=C.fyaw+C.uy+a*(.72*Math.sin(C.tm*.11)+.28*Math.sin(C.tm*.047+1));pit=clamp(.25+C.wd*.42+a*.07*Math.sin(C.tm*.083+.6)+C.up,.03,1.5);
+  C.dr=mix(C.dr??1,calm||C.idle<4?0:1,1-Math.exp(-dt*.7));const a=C.dr,v=clamp(p.v/(R.foot?6:45),0,1);yaw=C.fyaw+C.uy+a*(.72*Math.sin(C.tm*.11)+.28*Math.sin(C.tm*.047+1));pit=clamp(.19+C.wd*.42+a*.07*Math.sin(C.tm*.083+.6)+C.up,.03,1.5);
   dis=(p.L&&!p.tow?34:R.foot?12.5:bike?19:18)*C.ud*(.85+.35*v)*(1+a*.14*Math.sin(C.tm*.067));if(!lvw())dis*=22;const h=dis*.10;t=[C.fx-Math.sin(C.fyaw)*h,C.fy+.95+dis*.03,C.fz-Math.cos(C.fyaw)*h];clr=clamp(dis*.15,1.8,8);mar=clamp(dis*.07,.8,5)}
  const cp=Math.cos(pit),EO=A.out?A.EO:A.EI*1.7,lim=EO*.47;let ex=t[0]+Math.sin(yaw)*cp*dis,ez_=t[2]+Math.cos(yaw)*cp*dis,ey=t[1]+Math.sin(pit)*dis;ex=clamp(ex,-lim,lim);ez_=clamp(ez_,-lim,lim);
  const near_=dis<700&&WD&&WD.live(),tp=near_?(x,z)=>{const h=WD.top(x,z);return h>15.9&&h<16.1&&S.cam==='cls'?0:h}:()=>0;let mn=ground(ex,ez_)+clr+Math.min(dis,2500)*.02+tp(ex,ez_)*1.1;for(let i=1;i<8;i++){const f=i/8,gx=mix(t[0],ex,f),gz=mix(t[2],ez_,f),h=f>.2?tp(gx,gz):0,g=ground(gx,gz)+mar+(h===16?0:h),line=t[1]+(g-t[1])/f;if(f>.18)mn=Math.max(mn,Math.min(line,ey+dis*.8))}
