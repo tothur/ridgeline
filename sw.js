@@ -1,6 +1,6 @@
 // Ridgeline offline support. The page is fetched fresh when online; versioned scripts and map tiles come from the cache.
-const SHELL = 'ridgeline-shell-v24', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
-const CORE = ['./', './app.js?v=24', './core.js?v=24', './geo.js?v=24', './world.js?v=24', './figure.js?v=24', './lifts.js?v=24', './sights.js?v=24', './kitz.js?v=24', './swiss.js?v=24', './jungfrau.js?v=24', './weather.js?v=24', './insight.js?v=24', './i18n.js?v=24', './models/bike.bin?v=24', './models/cyclist.bin?v=24', './models/boarder.bin?v=24', './models/seated.bin?v=24', './models/hiker.bin?v=24', './models/hikerw.bin?v=24', './worker.js?v=24', './garmin.js?v=24', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
+const SHELL = 'ridgeline-shell-v25', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
+const CORE = ['./', './app.js?v=25', './core.js?v=25', './geo.js?v=25', './world.js?v=25', './figure.js?v=25', './lifts.js?v=25', './sights.js?v=25', './kitz.js?v=25', './swiss.js?v=25', './jungfrau.js?v=25', './weather.js?v=25', './insight.js?v=25', './i18n.js?v=25', './models/bike.bin?v=25', './models/cyclist.bin?v=25', './models/boarder.bin?v=25', './models/seated.bin?v=25', './models/hiker.bin?v=25', './models/hikerw.bin?v=25', './worker.js?v=25', './garmin.js?v=25', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 const MAPS = /^https:\/\/((tiles\.mapterhorn\.com|tiles\.maps\.eox\.at|wmts\.geo\.admin\.ch|mapsneu\.wien\.gv\.at|orto1\.tile\.openstreetmap\.hu)\/|tiles\.openfreemap\.org\/planet\/)/;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
@@ -11,8 +11,9 @@ async function trim() {
   if (trimming) return; trimming = true;
   try { const c = await caches.open(TILES), k = await c.keys(); for (const r of k.slice(0, Math.max(0, k.length - MAX_TILES))) await c.delete(r); } finally { trimming = false; }
 }
+const shelf = {}, open = n => shelf[n] || (shelf[n] = caches.open(n));
 async function cacheFirst(name, req, e) {
-  const c = await caches.open(name), hit = await c.match(req);
+  const c = await open(name), hit = await c.match(req);
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok) e.waitUntil(c.put(req, res.clone()).then(() => name === TILES && Math.random() < .02 ? trim() : 0).catch(() => {}));
