@@ -21,7 +21,7 @@ vec3 skyCol(vec3 d){float t=dot(normalize(d.xz+1e-5),fP.xy)*.5+.5,y=max(d.y,0.),
 vec3 sunCol(){return fS.rgb;}
 vec3 ambCol(){return fA.rgb;}
 vec3 air(vec3 c,vec3 p){vec3 v=p-uCam;float d=length(v);v/=d;float hz=exp(-max(mix(p.y,uCam.y,.35)-600.,0.)/1500.);
- float f=1.-exp(-d*(.8e-5+1.9e-5*hz+uWx.y*uWx.y*8.5e-4+ovc()*1.2e-5));vec3 s=skyCol(normalize(vec3(v.x,abs(v.y)*.4+.02,v.z)));return mix(c,s,clamp(f,0.,mix(.94,.995,uWx.y)));}
+ d/=1.+max(uCam.y-12000.,0.)/11000.;float f=1.-exp(-d*(.8e-5+1.9e-5*hz+uWx.y*uWx.y*8.5e-4+ovc()*1.2e-5));vec3 s=skyCol(normalize(vec3(v.x,abs(v.y)*.4+.02,v.z)));return mix(c,s,clamp(f,0.,mix(.94,.995,uWx.y)));}
 vec3 tone(vec3 x){x*=.74*uExp;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);return pow(clamp(x,0.,1.),vec3(1./2.2));}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
