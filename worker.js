@@ -1,12 +1,18 @@
 // Background builder: decodes terrain, and turns one map square at a time into houses, trees and a ground map.
+// One copy of this script decodes terrain for everybody, the others build map squares side by side and ask it for heights.
 importScripts('geo.js?v=26');
 let W = null; const dem = new Map(), vec = new Map(), CZ = 15;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t;
 const cv = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
 const trim = (m, n) => { while (m.size > n) m.delete(m.keys().next().value); };
 let demC = null;
+// heights through the terrain worker, so that no tile is decoded or cleaned twice
+let line = null, asks = 0; const open_ = new Map(), wait = [];
+const remote = (z, x, y) => { const k = 'r' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { dem.delete(k); dem.set(k, p); return p; } p = new Promise(r => { open_.set(++asks, r); line.postMessage({ i: asks, id: W.id, z, x, y }); }).then(h => { if (!h) dem.delete(k); return h; }); dem.set(k, p); trim(dem, 10); return p; };
+const answer = async (port, m) => { if (W?.id !== m.id) { if (!W || W.id < m.id) wait.push([port, m]); else port.postMessage({ i: m.i }); return; } const h = await height(m.z, m.x, m.y).catch(() => null), c = h && h !== 404 ? h.slice() : null; port.postMessage({ i: m.i, h: c, miss: h === 404 }, c ? [c.buffer] : []); };
 // where only the radar terrain exists, rooftops are taken off with the help of the neighbouring tiles
 async function height(z, x, y) {
+  if (line) return remote(z, x, y);
   if (!W.bare || z > 12) return raw(z, x, y); const k = 'b' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { dem.delete(k); dem.set(k, p); return p; }
   p = (async () => { const h = await raw(z, x, y); if (!h || h === 404) { if (!h) dem.delete(k); return h; } const m = new Map([[x + '/' + y, h]]); await Promise.all([-1, 0, 1].flatMap(j => [-1, 0, 1].map(async i => { if (i || j) { const q = await raw(z, x + i, y + j).catch(() => null); if (q && q !== 404) m.set((x + i) + '/' + (y + j), q); } }))); return Geo.bareTile((a, b) => m.get(a + '/' + b), z, x, y, W.la); })();
   dem.set(k, p); trim(dem, 26); return p;
@@ -18,13 +24,66 @@ function raw(z, x, y) { // null when the level does not exist here
 }
 function vector(x, y) { const k = x + '/' + y; let p = vec.get(k); if (!p) { p = fetch(Geo.url(W.vec, 14, x, y)).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && b.byteLength ? Geo.mvt(b, ['building', 'landcover', 'landuse', 'water', 'waterway', 'transportation']) : {}).catch(() => { vec.delete(k); return null; }); vec.set(k, p); trim(vec, 9); } return p; }
 
-// smooth height function over one square
-async function relief(cx, cy) {
-  for (let z = Math.min(14, W.demMax); z >= 8; z--) { const s = 2 ** (CZ - z), tx = Math.floor(cx / s), ty = Math.floor(cy / s), h = await height(z, tx, ty); if (h === 404) { W.demMax = Math.min(W.demMax, Math.max(12, z - 1)); continue; } if (!h) return null;
-    const px = 512 / s, n = 129, g = Geo.spline((a, b, c) => b === tx && c === ty ? h : null, z, cx * px - .5, cy * px - .5, px / 128, n);
-    return (u, v) => { u = clamp(u * 128, 0, 127.999); v = clamp(v * 128, 0, 127.999); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return (g[k] * (1 - a) + g[k + 1] * a) * (1 - b) + (g[k + n] * (1 - a) + g[k + n + 1] * a) * b; }; }
+// smooth height function over one square and a strip of `pad` metres around it, about one sample every three metres
+const GN = 256;
+async function relief(cx, cy, L, pad) {
+  const p = Math.ceil(pad / L * GN), n = GN + 1 + 2 * p;
+  for (let z = Math.min(14, W.demMax); z >= 8; z--) { const s = 2 ** (CZ - z), px = 512 / s, X0 = (cx - p / GN) * px - .5, Y0 = (cy - p / GN) * px - .5, tx = Math.floor(cx / s), ty = Math.floor(cy / s), w = (n - 1) * px / GN + 3, m = new Map(), ask = [];
+    for (let b = Math.floor((Y0 - 2) / 512); b <= Math.floor((Y0 + w) / 512); b++) for (let a = Math.floor((X0 - 2) / 512); a <= Math.floor((X0 + w) / 512); a++) ask.push(height(z, a, b).catch(() => null).then(h => m.set(a + '/' + b, h)));
+    await Promise.all(ask); const h = m.get(tx + '/' + ty); if (h === 404) { W.demMax = Math.min(W.demMax, Math.max(12, z - 1)); continue; } if (!h) return null;
+    const g = Geo.spline((q, a, b) => { const v = m.get(a + '/' + b); return v && v !== 404 ? v : null; }, z, X0, Y0, px / GN, n), hi = n - 1.001;
+    const H = (u, v) => { u = clamp(u * GN + p, 0, hi); v = clamp(v * GN + p, 0, hi); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return (g[k] * (1 - a) + g[k + 1] * a) * (1 - b) + (g[k + n] * (1 - a) + g[k + n + 1] * a) * b; }; H.g = g; H.n = n; H.p = p; return H; }
   return null;
 }
+const sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+
+/* ---------- repairs: roads lie level across a slope, and pistes run over the stream beds that cut them ---------- */
+// The result is a difference in metres on FN + 1 x FN + 1 points of the square, or null when nothing needs doing.
+const FN = 512;
+function level(H, L, roads, pistes) {
+  const M = FN + 1, st = L / FN, top = new Float32Array(M * M), sum = new Float32Array(M * M), max = new Float32Array(M * M); let any = 0;
+  // every grid point within r metres of the stretch a-b: position along it and distance
+  const near = (ax, az, bx, bz, r, f) => { const x0 = Math.max(0, Math.ceil((Math.min(ax, bx) - r) / st)), x1 = Math.min(FN, Math.floor((Math.max(ax, bx) + r) / st)), z0 = Math.max(0, Math.ceil((Math.min(az, bz) - r) / st)), z1 = Math.min(FN, Math.floor((Math.max(az, bz) + r) / st)), dx = bx - ax, dz = bz - az, q = dx * dx + dz * dz || 1; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const x = i * st - ax, z = j * st - az, t = clamp((x * dx + z * dz) / q, 0, 1), d = Math.hypot(x - dx * t, z - dz * t); if (d < r) f(j * M + i, t, d, i, j); } };
+  // points every `gap` metres along a line [x, z, x, z...]
+  const walk = (l, gap) => { const o = [l[0], l[1]]; let left = gap; for (let i = 2; i < l.length; i += 2) { const ax = l[i - 2], az = l[i - 1], dx = l[i] - ax, dz = l[i + 1] - az, d = Math.hypot(dx, dz); let t = left; for (; t < d; t += gap) o.push(ax + dx * t / d, az + dz * t / d); left = t - d; } o.push(l[l.length - 2], l[l.length - 1]); return o; };
+  const h = (x, z) => H(x / L, z / L), P = 28, inside = (x, z) => x > -P && z > -P && x < L + P && z < L + P;
+  for (const [l, w] of roads) {
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < l.length; i += 2) { a = Math.min(a, l[i]); c = Math.max(c, l[i]); b = Math.min(b, l[i + 1]); d = Math.max(d, l[i + 1]); } if (a > L + 12 || b > L + 12 || c < -12 || d < -12) continue;
+    const p = walk(l, 4), n = p.length / 2, y = new Float32Array(n).fill(NaN), tilt = new Float32Array(n), hw = w / 2 + .7; let some = 0;
+    for (let i = 0; i < n; i++) { const x = p[i * 2], z = p[i * 2 + 1]; if (!inside(x, z)) continue; const e = Math.max(0, i - 1), f = Math.min(n - 1, i + 1), dx = p[f * 2] - p[e * 2], dz = p[f * 2 + 1] - p[e * 2 + 1], q = Math.hypot(dx, dz) || 1, ox = -dz / q * hw, oz = dx / q * hw, A = h(x + ox, z + oz), B = h(x - ox, z - oz); y[i] = (A + B) / 2 * .5 + h(x, z) * .5; tilt[i] = Math.abs(A - B) / (2 * hw); if (tilt[i] > .025) some = 1; } if (!some) continue; any = 1;
+    const mean = (v, r) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - r); k <= Math.min(n - 1, i + r); k++) if (v[k] === v[k]) { s += v[k]; c++; } o[i] = c && v[i] === v[i] ? s / c : NaN; } return o; }; // windows shrink towards an end evenly, so roads still meet at their junctions
+    const even = v => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const r = Math.min(3, i, n - 1 - i); let s = 0, c = 0; for (let k = i - r; k <= i + r; k++) if (v[k] === v[k]) { s += v[k]; c++; } o[i] = v[i] === v[i] ? s / c : NaN; } return o; };
+    const Y = even(even(y)), T = mean(tilt, 3);
+    for (let i = 1; i < n; i++) { const ya = Y[i - 1], yb = Y[i], ta = T[i - 1], tb = T[i]; if (!(ya === ya && yb === yb) || Math.max(ta, tb) < .02) continue; const ramp = clamp(Math.max(ta, tb) * hw * 2.4, 1.8, 9);
+      near(p[i * 2 - 2], p[i * 2 - 1], p[i * 2], p[i * 2 + 1], hw + ramp, (k, t, d, gx, gz) => { const s = (1 - sst(hw, hw + ramp, d)) * sst(.02, .06, ta + (tb - ta) * t); if (s < .004) return; const q = s * s * s, D = ya + (yb - ya) * t - H(gx / FN, gz / FN); top[k] += q * D; sum[k] += q; if (s > max[k]) max[k] = s; }); }
+  }
+  const o = new Float32Array(M * M); if (any) for (let k = 0; k < o.length; k++) if (sum[k]) o[k] = top[k] / sum[k] * max[k];
+  if (pistes.length) { const c = fillCuts(H, L, pistes, near, walk); if (c) { any = 1; for (let k = 0; k < o.length; k++) if (c[k]) o[k] = o[k] * (1 - Math.min(1, c[k])) + c[k]; } }
+  if (!any) return null; let hi = 0; for (let k = 0; k < o.length; k++) hi = Math.max(hi, Math.abs(o[k])); return hi > .08 ? o : null;
+}
+// A stream bed is a dip narrower than some forty metres. Closing the surface (highest point around, then lowest of those) finds how deep it is
+// and leaves plain slopes alone. A dip counts where the line crosses it; one that runs along with the piste is the piste's own valley and stays.
+function fillCuts(H, L, lines, near, walk) {
+  const n = H.n, m = L / GN, r = Math.round(20 / m), g = H.g, dq = new Int32Array(n + 2 * r + 4);
+  const run = (a, s) => { let src = a; for (const [sp, ln] of [[1, n], [n, 1]]) { const d = new Float32Array(n * n); for (let q = 0; q < n; q++) { const b = q * ln; let hd = 0, tl = 0; for (let i = 0; i < n + r; i++) { if (i < n) { const x = src[b + i * sp] * s; while (tl > hd && src[b + dq[tl - 1] * sp] * s >= x) tl--; dq[tl++] = i; } while (dq[hd] < i - 2 * r) hd++; if (i >= r) d[b + (i - r) * sp] = src[b + dq[hd] * sp]; } } src = d; } return src; };
+  const c = run(run(g, -1), 1), F = new Float32Array(n * n); let deep = 0; for (let k = 0; k < F.length; k++) { F[k] = Math.min(c[k] - g[k], 15); if (F[k] > .5) deep++; } if (!deep) return null;
+  const at = (x, z) => { const u = clamp(x / m + H.p, 0, n - 1.001), v = clamp(z / m + H.p, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + n] * (1 - a) + F[k + n + 1] * a) * b; };
+  const M = FN + 1, st = L / FN, G = new Float32Array(M * M); let any = 0; const pad = H.p * m - 4;
+  for (const [l, w, soft] of lines) {
+    let a = 1e9, b = 1e9, e = -1e9, d = -1e9; for (let i = 0; i < l.length; i += 2) { a = Math.min(a, l[i]); e = Math.max(e, l[i]); b = Math.min(b, l[i + 1]); d = Math.max(d, l[i + 1]); } if (a > L + w + soft || b > L + w + soft || e < -w - soft || d < -w - soft) continue;
+    const gap = 4, p = walk(l, gap), N = p.length / 2, f = new Float32Array(N); let some = 0; for (let i = 0; i < N; i++) { const x = p[i * 2], z = p[i * 2 + 1]; if (x > -pad && z > -pad && x < L + pad && z < L + pad) { f[i] = at(x, z); if (f[i] > .5) some = 1; } } if (!some) continue;
+    // take away what lasts for more than about seventy metres along the line
+    const R = Math.round(36 / gap), lo = f.map((_, i) => { let v = 1e9; for (let k = Math.max(0, i - R); k <= Math.min(N - 1, i + R); k++) v = Math.min(v, f[k]); return v; }), base = f.map((_, i) => { let v = 0; for (let k = Math.max(0, i - R); k <= Math.min(N - 1, i + R); k++) v = Math.max(v, lo[k]); return Math.min(v, f[i]); });
+    const q = f.map((v, i) => v > .35 ? 1 - base[i] / v : 0), wide = q.map((_, i) => { let v = 0; for (let k = Math.max(0, i - 4); k <= Math.min(N - 1, i + 4); k++) v = Math.max(v, q[k]); return v; });
+    for (let i = 1; i < N; i++) if (wide[i] > .02 || wide[i - 1] > .02) near(p[i * 2 - 2], p[i * 2 - 1], p[i * 2], p[i * 2 + 1], w + soft, (k, t, dd) => { const v = (wide[i - 1] + (wide[i] - wide[i - 1]) * t) * (1 - sst(w, w + soft, dd)); if (v > G[k]) { G[k] = v; any = 1; } });
+  }
+  if (!any) return null; const o = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = j * M + i; if (G[k] > .01) { const v = at(i * st, j * st); o[k] = v * sst(.12, .7, v) * G[k]; } }
+  // the facets of the closing go, the fill stays
+  const t = new Float32Array(M * M); for (let e = 0; e < 2; e++) for (const [src, dst, sp, ln] of [[o, t, 1, M], [t, o, M, 1]]) for (let q = 0; q < M; q++) { const b = q * ln, B = 3; let s = 0; const v = i => src[b + clamp(i, 0, M - 1) * sp]; for (let i = -B; i <= B; i++) s += v(i); for (let i = 0; i < M; i++) { dst[b + i * sp] = s / (2 * B + 1); s += v(i + B + 1) - v(i - B); } } return o;
+}
+// centimetres, with two coarser copies for terrain tiles that sample it more widely
+function pack(o) { const out = []; let n = FN, a = o; for (let l = 0; l < 3; l++) { const q = new Int16Array(a.length); for (let k = 0; k < q.length; k++) q[k] = Math.round(clamp(a[k], -300, 300) * 100); out.push(q); if (l < 2) { const M = n + 1, m = n / 2 + 1, b = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { let s = 0, w = 0; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const X = i * 2 + x, Y = j * 2 + y; if (X < 0 || Y < 0 || X > n || Y > n) continue; const e = (2 - Math.abs(x)) * (2 - Math.abs(y)); s += a[Y * M + X] * e; w += e; } b[j * m + i] = s / w; } a = b; n /= 2; } } return out; }
+
 async function picture(cx, cy) { // 512 px of the square, from aerial photos or else satellite
   const c = cv(512, 512); let ok = 0;
   if (W.air) { await Promise.all([0, 1, 2, 3].map(async i => { const m = await Geo.shot(W.air, CZ + 1, cx * 2 + (i & 1), cy * 2 + (i >> 1)); if (m && m !== 404) { c.drawImage(m, (i & 1) * 256, (i >> 1) * 256, 256, 256); m.close(); ok++; } })); if (ok === 4) return { d: c.getImageData(0, 0, 512, 512).data, sharp: 1 }; }
@@ -36,10 +95,14 @@ const lin = v => (v / 255) ** 2.2, rgb = (a, k = 1) => a.map(v => clamp(Math.rou
 const WALLS = [[.60, .54, .43], [.62, .58, .50], [.56, .47, .32], [.52, .44, .35], [.66, .64, .60], [.44, .41, .38], [.62, .47, .30], [.52, .53, .50]], WOOD = [[.23, .125, .06], [.30, .17, .085], [.17, .10, .055], [.42, .28, .16]];
 
 async function cell(cx, cy) {
-  const [vt0, H, pic] = await Promise.all([vector(cx >> 1, cy >> 1), relief(cx, cy), picture(cx, cy)]); if (!H || (vt0 === null && W.vec !== 'x')) return null;
-  const vt = vt0 || {}, L = W.S / 2 ** CZ, ox = (cx & 1), oy = (cy & 1), N = 512; let seed = (cx * 7919 + cy * 104729) % 2147483647 || 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const L = W.S / 2 ** CZ, [vt0, H0, pic] = await Promise.all([vector(cx >> 1, cy >> 1), relief(cx, cy, L, W.snow ? 116 : 46), picture(cx, cy)]); if (!H0 || (vt0 === null && W.vec !== 'x')) return null;
+  const vt = vt0 || {}, ox = (cx & 1), oy = (cy & 1), N = 512; let seed = (cx * 7919 + cy * 104729) % 2147483647 || 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   // tile units to square units: 0..1
   const U = (l, v) => v / l.ext * 2 - ox, Vv = (l, v) => v / l.ext * 2 - oy;
+  const X0 = (cx / 2 ** CZ - W.u0) * W.S, Z0 = (cy / 2 ** CZ - W.v0) * W.S, runs = [];
+  if (W.snow) { for (const l of W.pis || []) runs.push([l.map((v, i) => v - (i & 1 ? Z0 : X0)), 15, 22]); let q = []; const end = () => { if (q.length > 3) runs.push([q, 9, 13]); q = []; }; for (let i = 0; i < (W.track?.length || 0); i += 2) { if (W.track[i] === 1e9) { end(); continue; } const x = W.track[i] - X0, z = W.track[i + 1] - Z0; if (x < -150 || z < -150 || x > L + 150 || z > L + 150) { end(); continue; } if (!q.length || Math.hypot(x - q[q.length - 2], z - q[q.length - 1]) > 3) q.push(x, z); } end(); }
+  const roads = []; { const l = vt.transportation; for (const f of l?.f || []) { const w = ROAD[f.pr.class]; if (f.type !== 2 || !(w >= 3) || f.pr.class === 'pier' || f.pr.brunnel) continue; for (const r of f.parts) if (r.length > 3) roads.push([r.map((v, i) => (i & 1 ? Vv(l, v) : U(l, v)) * L), w]); } }
+  const fix = level(H0, L, roads, runs), H = !fix ? H0 : (u, v) => { const a = clamp(u, 0, .999999) * FN, b = clamp(v, 0, .999999) * FN, i = a | 0, j = b | 0, x = a - i, y = b - j, k = j * (FN + 1) + i; return H0(u, v) + (fix[k] * (1 - x) + fix[k + 1] * x) * (1 - y) + (fix[k + FN + 1] * (1 - x) + fix[k + FN + 2] * x) * y; };
   /* ground map: red water, green roads and the rider's own line, blue woods */
   const g = cv(N, N), path = (c, l, f, close) => { c.beginPath(); for (const r of f.parts) { for (let i = 0; i < r.length; i += 2) { const x = U(l, r[i]) * N, y = Vv(l, r[i + 1]) * N; i ? c.lineTo(x, y) : c.moveTo(x, y); } if (close) c.closePath(); } };
   g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round';
@@ -47,6 +110,7 @@ async function cell(cx, cy) {
   g.globalCompositeOperation = 'lighten';
   for (const f of vt.water?.f || []) if (f.type === 3 && f.pr.brunnel !== 'tunnel') { g.fillStyle = '#f00'; path(g, vt.water, f, 1); g.fill('evenodd'); }
   for (const f of vt.waterway?.f || []) if (f.type === 2 && f.pr.brunnel !== 'tunnel' && f.pr.class !== 'ditch' && f.pr.class !== 'drain') { g.strokeStyle = '#f00'; g.lineWidth = (f.pr.class === 'river' ? 7 : 2.2) / L * N; path(g, vt.waterway, f); g.stroke(); }
+  if (runs.length) { g.globalCompositeOperation = 'multiply'; g.strokeStyle = '#0ff'; for (const [l, w] of runs) { g.lineWidth = w * 2.6 / L * N; g.beginPath(); for (let i = 0; i < l.length; i += 2) i ? g.lineTo(l[i] / L * N, l[i + 1] / L * N) : g.moveTo(l[i] / L * N, l[i + 1] / L * N); g.stroke(); } g.globalCompositeOperation = 'lighten'; } // snow covers small streams there
   const kept = cv(N, N); kept.lineJoin = kept.lineCap = 'round'; kept.strokeStyle = kept.fillStyle = '#fff'; // no trees here
   for (const f of vt.transportation?.f || []) { const w = ROAD[f.pr.class]; if (f.type !== 2 || f.pr.brunnel === 'tunnel') continue; if (w) { const paved = !/unpaved/.test(f.pr.surface || '') && w > 3.5; g.strokeStyle = paved ? '#0f0' : '#008000'; g.lineWidth = w / L * N; path(g, vt.transportation, f); g.stroke(); } kept.lineWidth = ((w || 6) + 3) / L * N; path(kept, vt.transportation, f); kept.stroke(); }
   { const x0 = (cx / 2 ** CZ - W.u0) * W.S, z0 = (cy / 2 ** CZ - W.v0) * W.S, q = (x, z) => [(x - x0) / L * N, (z - z0) / L * N]; // room for landmarks and the open strips under lifts
@@ -115,9 +179,10 @@ async function cell(cx, cy) {
   const rd = roof.getImageData(0, 0, 256, 256).data, top = new Uint8Array(65536), veg = new Uint8Array(65536); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const k = j * 256 + i, q = (j * 2 * N + i * 2) * 4; top[k] = Math.max(rd[k * 4], gd.data[q + 2] > 120 && kd[q + 3] < 60 ? 32 : 0); if (!rd[k * 4] && gd.data[q] < 60 && gd.data[q + 1] < 200 && town[k] < 100 && Math.max(edge[q >> 2], edge[(q >> 2) + 1], edge[(q >> 2) + N] || 0, edge[(q >> 2) + N + 1] || 0) < 122) { let gn = .5; if (pic) { const r = pic.d[q], G = pic.d[q + 1], b = pic.d[q + 2]; gn = clamp((G - Math.max(r * .97, b)) / 16 + (pic.sharp ? clamp((330 - r - G) / 130, 0, 1) * .17 - .02 : .15), 0, 1); } veg[k] = 255 * (gd.data[q + 2] > 120 ? .42 : gn) * (gd.data[q + 1] > 60 ? .35 : 1); } }
   for (let k = 0; k < edge.length; k++) gd.data[k * 4 + 3] = edge[k];
   const nv = F.length / 5, vb = new ArrayBuffer(nv * 28), f32 = new Float32Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb); for (let i = 0; i < nv; i++) { for (let c = 0; c < 5; c++) f32[i * 7 + c] = F[i * 5 + c]; for (let c = 0; c < 4; c++) i8[i * 28 + 20 + c] = Math.round(B[i * 8 + c]); for (let c = 0; c < 4; c++) u8[i * 28 + 24 + c] = B[i * 8 + 4 + c]; }
-  return { vb, nv, houses, trees: TI, list, top, veg, decks: new Float32Array(decks), ground: gd.data.buffer, town: urban ? town : null, y: H(.5, .5) };
+  return { vb, nv, houses, trees: TI, list, top, veg, decks: new Float32Array(decks), ground: gd.data.buffer, town: urban ? town : null, fix: fix && pack(fix), y: H(.5, .5) };
 }
 onmessage = async e => { const m = e.data;
-  if (m.t === 'open') { W = m; dem.clear(); return; } const my = W;
+  if (m.t === 'port') { const p = e.ports[0]; if (m.ask) { line = p; p.onmessage = q => { const d = q.data, f = open_.get(d.i); open_.delete(d.i); f && f(d.miss ? 404 : d.h || null); }; } else p.onmessage = q => answer(p, q.data); return; }
+  if (m.t === 'open') { W = m; dem.clear(); for (const [p, q] of wait.splice(0)) answer(p, q); return; } if (m.t === 'pis') { if (W && W.id === m.id) W.pis = m.pis; return; } const my = W;
   if (m.t === 'dem') { const h = await height(m.z, m.x, m.y).catch(() => null), c = h && h !== 404 ? h.slice() : null; postMessage({ t: 'dem', id: my?.id, z: m.z, x: m.x, y: m.y, h: c, miss: h === 404 }, c ? [c.buffer] : []); }
-  else if (m.t === 'cell') { let r = null; try { r = await cell(m.x, m.y); } catch (x) { console.warn('map square', x.message); } postMessage({ t: 'cell', id: my?.id, x: m.x, y: m.y, r }, r ? [r.vb, r.trees.buffer, r.ground, r.top.buffer, r.veg.buffer, r.decks.buffer, ...(r.town ? [r.town.buffer] : [])] : []); } };
+  else if (m.t === 'cell') { let r = null; try { r = await cell(m.x, m.y); } catch (x) { console.warn('map square', x.message); } postMessage({ t: 'cell', id: my?.id, x: m.x, y: m.y, r }, r ? [r.vb, r.trees.buffer, r.ground, r.top.buffer, r.veg.buffer, r.decks.buffer, ...(r.town ? [r.town.buffer] : []), ...(r.fix || []).map(a => a.buffer)] : []); } };
