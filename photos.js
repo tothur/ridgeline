@@ -46,6 +46,9 @@ const Photos = (() => {
   const store = {
     list: ride => run(['meta'], 'readonly', s => s.index('ride').getAll(ride)),
     add: (o, full) => both((m, f) => { m.put(o); f.put(full, o.id); }),
+    // everything but the pictures
+    heads: async () => { const d = await db(); return new Promise((ok, no) => { const o = [], t = d.transaction('meta'); t.objectStore('meta').openCursor().onsuccess = e => { const c = e.target.result; if (c) { const { th, ...m } = c.value; o.push(m); c.continue(); } }; t.oncomplete = () => ok(o); t.onerror = () => no(t.error); }); },
+    get: id => run(['meta'], 'readonly', s => s.get(id)), setFull: (id, full) => run(['full'], 'readwrite', f => { f.put(full, id); }),
     set: o => run(['meta'], 'readwrite', m => { m.put(o); }),
     full: id => run(['full'], 'readonly', f => f.get(id)),
     del: id => both((m, f) => { m.delete(id); f.delete(id); }),

@@ -96,7 +96,9 @@ const Insight = (() => {
   const dirs = () => $t('N NE E SE S SW W NW').split(' ');
   const dist = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * Math.cos(a[0] * .01745));
   // rides whose ground overlaps enough to share one 3D map
-  function places(items) { const P = []; for (const it of [...items].sort((a, b) => span(a.d.box) - span(b.d.box))) { const c = mid(it.d.box); let p = null, bd = 16; for (const q of P) { const d = dist(c, mid(q.box)), u = join(q.box, it.d.box); if (d < bd && span(u) < Math.max(30, span(it.d.box) * 1.1)) { bd = d; p = q; } } if (p) { p.items.push(it); p.box = join(p.box, it.d.box); } else P.push({ box: [...it.d.box], items: [it] }); }
+  // regions for the heatmap reach much further than the places of the season page
+  const regions = items => places(items, 45, 85);
+  function places(items, reach = 16, wide = 30) { const P = []; for (const it of [...items].sort((a, b) => span(a.d.box) - span(b.d.box))) { const c = mid(it.d.box); let p = null, bd = reach; for (const q of P) { const d = dist(c, mid(q.box)), u = join(q.box, it.d.box); if (d < bd && span(u) < Math.max(wide, span(it.d.box) * 1.1)) { bd = d; p = q; } } if (p) { p.items.push(it); p.box = join(p.box, it.d.box); } else P.push({ box: [...it.d.box], items: [it] }); }
     for (const p of P) { const m = new Map(); for (const it of p.items) { const n = clean(it.name); if (n) m.set(n, (m.get(n) || 0) + 1); } const c = mid(p.box), n = [...m].sort((a, b) => b[1] - a[1])[0]; p.name = n ? n[0] : `${$n(Math.abs(c[0]), 2)}° ${dirs()[c[0] < 0 ? 4 : 0]}, ${$n(Math.abs(c[1]), 2)}° ${dirs()[c[1] < 0 ? 6 : 2]}`; p.items.sort((a, b) => b.t - a.t); } return P.sort((a, b) => b.items.length - a.items.length || b.items[0].t - a.items[0].t); }
   const mid = b => [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2], join = (a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])], span = b => dist([b[0], b[2]], [b[1], b[3]]);
   // the records each sport keeps: field, name, how to write it, field with the moment, and whether less is better
@@ -109,6 +111,6 @@ const Insight = (() => {
     skate: [['vmax', 'Top speed', i => i.d.vmax + ' km/h', 'tv'], ['dn', 'Most metres down', MU('dn')], ['drop', 'Biggest single drop', MU('drop'), 'td'], ['km', 'Longest ride', KM]],
     scoot: [['km', 'Longest ride', KM], ['vmax', 'Top speed', i => i.d.vmax + ' km/h', 'tv'], ['up', 'Most climbing', MU('up')]] }; REC.ski = REC.snow;
   function season(items, sp) { const snow = sp === 'snow' || sp === 'ski', S = k => sum(items.map(i => i.d[k] || 0)), top = (k, low) => items.reduce((m, i) => i.d[k] > 0 && (!m || (low ? i.d[k] < m.d[k] : i.d[k] > m.d[k])) ? i : m, null), days = new Set(items.map(i => new Date(i.t).toDateString())).size, M = new Array(12).fill(0); for (const i of items) M[new Date(i.t).getMonth()] += snow ? i.d.dn : i.d.km; return { n: items.length, days, km: S('km'), up: S('up'), dn: S('dn'), s: S('s'), runs: S('runs'), months: snow ? [...M.slice(6), ...M.slice(0, 6)] : M, rec: REC[sp].map(([k, n, f, t, low]) => { const i = top(k, low); return i && { n: $t(n), val: f(i), it: i, tp: t && i.d[t] }; }).filter(Boolean) }; }
-  return { VER, analyse, digest, period, places, season, clean, dur, km, pace, join, mid, span };
+  return { VER, analyse, digest, period, places, regions, season, clean, dur, km, pace, join, mid, span };
 })();
 if (typeof module !== 'undefined') module.exports = Insight;
