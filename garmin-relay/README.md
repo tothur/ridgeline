@@ -3,6 +3,7 @@
 A small private go-between for one person. Garmin's personal API cannot be called from a web page, and a key in a web page would not be safe anyway. This Cloudflare Worker holds the key; Ridgeline signs in to it with a passkey (Face ID).
 
 **It can read:** your list of rides, runs, hikes and snow days, and the file of one activity.
+**It can keep, if you switch on sync:** an encrypted copy of your Ridgeline rides and photos, which it cannot read.
 **It has no route for:** sleep, weight, food, heart-rate history or anything else the key could open. It cannot change anything on Garmin.
 
 ## Set up
@@ -14,9 +15,15 @@ A small private go-between for one person. Garmin's personal API cannot be calle
 
 ## Automatic import
 
-Off until you switch it on in Ridgeline, which takes Face ID once. The device then makes its own key pair. The private half is marked as not exportable, so no script can copy it off the device, and only the public half is stored here. It opens 20-minute sessions that can read the ride list and ride files, nothing else, and cannot add devices. A device that has not been used for 180 days is forgotten. At most five devices.
+Off until you switch it on in Ridgeline, which takes Face ID once. The device then makes its own key pair. The private half is marked as not exportable, so no script can copy it off the device, and only the public half is stored here. It opens 20-minute sessions that can read the ride list and ride files and use sync, and cannot add devices or delete the whole copy. A device that has not been used for 180 days is forgotten. At most five devices.
 
 Switching it off in Ridgeline, or disconnecting Garmin there, deletes the entry here.
+
+## Sync
+
+The relay can also hold an encrypted copy of your rides, photos and settings in a Durable Object with SQLite storage (`VAULT` in `wrangler.jsonc`). Everything is encrypted in Ridgeline with a code that never comes here. A piece can be up to 12 MB; the store stops at 4.6 GB, because Cloudflare's free plan allows 5 GB per account. Deleting the whole copy takes Face ID.
+
+To update a relay that was set up earlier, copy `src/index.js` and add the `durable_objects` and `migrations` entries from this folder's `wrangler.jsonc`. Keep your own KV `id`.
 
 ## If something goes wrong
 

@@ -33,6 +33,16 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 **Make a video** films the highlights or the whole route as an MP4 (9:16, 4:5 or 16:9; 15, 30 or 60 seconds; 4K on a computer), with title, numbers, photos and closing credits. Every frame is drawn and encoded on the device, waiting for the map to be sharp, so the result does not depend on how fast the device is. It needs a browser with H.264 WebCodecs, such as Safari 16.4 or later, or Chrome. There is no sound. `film.js` holds the MP4 writer and lettering, `photos.js` the photo reader and storage.
 
+## Heatmap
+
+**Heatmap** (under Your rides) lays every track of a region over a darkened landscape and lets the ground you cover most glow brightest. A stretch counts once per visit, lifts are left out, and the same road is drawn once however many tracks run along it. Filter by sport and year, switch region, or fly to your most travelled spot. It is computed on the device from the full tracks.
+
+## Backup and sync
+
+- **Backup file:** one ZIP with every ride, photo and setting as plain JSON and JPEG. Restoring adds what is missing and leaves the rest alone. The format is described in `docs/backup-format.md`, so another app can read it.
+- **Sync:** through your own relay, between all devices that know the sync code. Rides, photos and settings are encrypted on the device (AES-256-GCM) before they leave it; the relay sees only the number, size and time of the pieces. If two devices change the same thing, the change that arrives last wins. Only what you remove is removed elsewhere, never something that is merely missing.
+- **The code** is the only key. It is shown when sync is switched on and on any synced device. Lose the code and all devices, and the copy is unreadable; the backup file is the second safety net.
+
 ## Automatic import
 
 Once switched on (Your rides, with Face ID), Ridgeline looks for new rides each time it opens or comes back to the front. The device signs in to the relay with its own non-exportable key, which can only read rides. New rides are stored with their landscape, weather and place names, so they open offline; the finest close-up detail still needs a connection. A web app cannot run while it is closed. See `garmin-relay/README.md`.
