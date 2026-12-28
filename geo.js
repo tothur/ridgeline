@@ -68,7 +68,21 @@ const Geo = (() => {
     const g = blur(blur(z, px(90)), px(90)), ch = new Float32Array(N); for (let k = 0; k < N; k++) ch[k] = Math.min(1, (h[k] - z[k]) / 5); const c = blur(ch, px(40)), out = new Float32Array(N); for (let k = 0; k < N; k++) { const f = Math.min(1, c[k] * 1.5); out[k] = z[k] + (g[k] - z[k]) * f; } return out;
   }
   // the filter needs surroundings: w x h window around tile (x, y) from get(x, y), filtered, then cut back to the tile
-  function bareTile(get, z, x, y, la) { const P = 72, n = 512 + 2 * P, a = win((q, tx, ty) => get(tx, ty), z, x * 512 - P, y * 512 - P, n), o = new Float32Array(262144); if (!a) return null; const b = bare(a, n, n, 40075016 / 2 ** z / 512 * Math.cos(la * Math.PI / 180)); for (let j = 0; j < 512; j++) o.set(b.subarray((j + P) * n + P, (j + P) * n + P + 512), j * 512); return o; }
+  // From level 12 on the picture is finer than the radar's 30 m, so the search runs at half the size and only what it takes away is scaled up.
+  function bareTile(get, z, x, y, la) {
+    const P = 72, n = 512 + 2 * P, a = win((q, tx, ty) => get(tx, ty), z, x * 512 - P, y * 512 - P, n), o = new Float32Array(262144), m = 40075016 / 2 ** z / 512 * Math.cos(la * Math.PI / 180); if (!a) return null;
+    if (z < 12) { const b = bare(a, n, n, m); for (let j = 0; j < 512; j++) o.set(b.subarray((j + P) * n + P, (j + P) * n + P + 512), j * 512); return o; }
+    const h = n / 2, s = new Float32Array(h * h); for (let j = 0; j < h; j++) for (let i = 0; i < h; i++) { const k = 2 * j * n + 2 * i; s[j * h + i] = (a[k] + a[k + 1] + a[k + n] + a[k + n + 1]) / 4; } const b = bare(s, h, h, 2 * m);
+    for (let j = 0; j < 512; j++) { const v = (j + P - .5) / 2, y0 = v | 0, f = v - y0; for (let i = 0; i < 512; i++) { const u = (i + P - .5) / 2, x0 = u | 0, e = u - x0, k = y0 * h + x0, q = (1 - e) * (1 - f), r = e * (1 - f), t = (1 - e) * f, w = e * f, lo = b[k] * q + b[k + 1] * r + b[k + h] * t + b[k + h + 1] * w, up = s[k] * q + s[k + 1] * r + s[k + h] * t + s[k + h + 1] * w, d = up - lo; o[j * 512 + i] = lo + (a[(j + P) * n + i + P] - up) * Math.max(0, 1 - Math.abs(d) / 2); } }
+    return o; }
+  // cleaned tiles are kept on the device: height(z, x, y) gives a raw tile, 404 or null
+  const SHELF = 'rl-bare-1'; let shelf = null;
+  async function bareAt(height, z, x, y, la, turn) {
+    const u = 'https://ridgeline.local/' + z + '/' + x + '/' + y, own = typeof caches !== 'undefined'; if (own) try { shelf = shelf || caches.open(SHELF); const r = await (await shelf).match(u); if (r) { const q = new Uint16Array(await r.arrayBuffer()), h = new Float32Array(262144); for (let i = 0; i < 262144; i++) h[i] = q[i] * .04 - 100; return h; } } catch (e) { }
+    const h = await height(z, x, y); if (!h || h === 404) return h; const m = new Map([[x + '/' + y, h]]); let all = 1; await Promise.all([-1, 0, 1].flatMap(j => [-1, 0, 1].map(async i => { if (i || j) { const q = await height(z, x + i, y + j).catch(() => null); if (q && q !== 404) m.set((x + i) + '/' + (y + j), q); else if (!q) all = 0; } })));
+    if (turn) await turn(); const o = bareTile((a, b) => m.get(a + '/' + b), z, x, y, la);
+    if (own && o && all) { const q = new Uint16Array(262144); for (let i = 0; i < 262144; i++) q[i] = Math.max(0, Math.min(65535, Math.round((o[i] + 100) * 25))); shelf.then(async c => { await c.put(u, new Response(q)); if (Math.random() < .1) { const k = await c.keys(); for (const r of k.slice(0, Math.max(0, k.length - 90))) await c.delete(r); } }).catch(() => { }); }
+    return o; }
   const HU = [45.73, 16.11, 48.59, 22.9], inHu = (la, lo) => la > HU[0] && la < HU[2] && lo > HU[1] && lo < HU[3];
   // n x m smooth samples (cubic B-spline) at pixel positions X0 + i * st
   function spline(get, z, X0, Y0, st, n) {
@@ -87,7 +101,8 @@ const Geo = (() => {
   const S2 = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', url = (u, z, x, y) => u.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   const airAt = (la, lo) => AIR.filter(a => la > a.box[0] && la < a.box[2] && lo > a.box[1] && lo < a.box[3]);
   async function img(u, ms = 20000) { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) return r.status === 404 || r.status === 204 ? 404 : null; const b = await r.blob(); return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).catch(() => createImageBitmap(b)); } catch (e) { return null; } finally { clearTimeout(k); } }
-  const shot = async (s, z, x, y) => { const i = await img(url(s.u, z, x, y)); return s.alt && (!i || i === 404) ? img(url(s.alt, z, x, y)) : i; };
-  return { shot, bare, bareTile, inHu, mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
+  // a busy server gets a second chance
+  const shot = async (s, z, x, y) => { let i = await img(url(s.u, z, x, y)); if (!i) { await new Promise(r => setTimeout(r, 500 + Math.random() * 900)); i = await img(url(s.u, z, x, y)); } return s.alt && (!i || i === 404) ? img(url(s.alt, z, x, y)) : i; };
+  return { shot, bare, bareTile, bareAt, inHu, mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
 })();
 if (typeof module !== 'undefined') module.exports = Geo;
