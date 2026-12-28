@@ -25,6 +25,14 @@ Orbit shows the whole ride; pinch or double-tap and it comes down to the rider, 
 
 All of this is computed in the browser. Tracks are read from storage one at a time.
 
+## Photos
+
+Add photos to a ride and they stand on the route where they were taken, come up during the replay and join the highlights. Place comes from the GPS and time stored in the picture; a camera clock that is off by an hour or two is corrected, and any photo can be moved by hand. JPEG, PNG, WebP and, where the browser can open it, HEIC. Two sizes of each picture are kept in this browser; the originals are not changed and nothing is uploaded.
+
+## Videos
+
+**Make a video** films the highlights or the whole route as an MP4 (9:16, 4:5 or 16:9; 15, 30 or 60 seconds; 4K on a computer), with title, numbers, photos and closing credits. Every frame is drawn and encoded on the device, waiting for the map to be sharp, so the result does not depend on how fast the device is. It needs a browser with H.264 WebCodecs, such as Safari 16.4 or later, or Chrome. There is no sound. `film.js` holds the MP4 writer and lettering, `photos.js` the photo reader and storage.
+
 ## Automatic import
 
 Once switched on (Your rides, with Face ID), Ridgeline looks for new rides each time it opens or comes back to the front. The device signs in to the relay with its own non-exportable key, which can only read rides. New rides are stored with their landscape, weather and place names, so they open offline; the finest close-up detail still needs a connection. A web app cannot run while it is closed. See `garmin-relay/README.md`.
