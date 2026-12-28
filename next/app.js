@@ -661,14 +661,14 @@ async function makeFilm(){if(busy||!cur||!R||film)return;stopReel();hideShot();c
   const F=()=>frame(),shots=[];
   const wideAt=(z,y)=>{setCam('exp');C.goal=null;const f=F();C.dist=f.d*z;C.goal=null;C.yaw=y;C.pitch=R.snow?.40:.50;C.pan=0;C.ox=C.oz=C.rx=C.rz=0;C.gx=C.lx=null;C.user=0;C.snap=1};
   const y0=c.yaw??R.face+.55;
-  const opening=dur=>({dur,start(){S.w=0;S.rate=R.W/(dur*.82);S.play=true;wideAt(1.18,y0-.25);C.zo=C.dist},step(t,dt){C.dist=C.zo*(1-.16*Film.ease(t/dur));C.yaw+=dt*.07},paint(t){labels(clamp(t/.6,0,1));title(t,dur)}});
-  const ending=dur=>({dur,start(){S.w=R.W;S.play=false;wideAt(1.02,y0+.5);C.zo=C.dist},step(t,dt){C.dist=C.zo*(1+.10*t/dur);C.yaw+=dt*.06},paint(t){film.hide=true;labels(.5*(1-clamp(t/.8,0,1)));last4(t)}});
+  const opening=dur=>({dur,start(){S.w=0;wideAt(1.75,y0-.25);S.rate=R.W/(dur*.82);S.play=true;C.zo=C.dist},step(t,dt){C.dist=C.zo*(1-.16*Film.ease(t/dur));C.yaw+=dt*.07},paint(t){labels(clamp(t/.6,0,1));title(t,dur)}});
+  const ending=dur=>({dur,start(){S.w=R.W;S.play=false;wideAt(1.6,y0+.5);C.zo=C.dist},step(t,dt){C.dist=C.zo*(1+.10*t/dur);C.yaw+=dt*.06},paint(t){film.hide=true;labels(.5*(1-clamp(t/.8,0,1)));last4(t)}});
   if(o.kind==='best'){const L=moments(roomFor(o.sec),ph),each=(o.sec-OPEN_-END_)/Math.max(1,L.length);shots.push(opening(OPEN_));for(const m of L){let im,first;const q=m.photo,dur=clamp(each,1.8,q?4:5.2);
      shots.push({dur,photo:q,async load(){if(q)im=await full4(q)},start(){setCam(m.cam);S.rate=S.rates[m.cam]||2;S.w=clamp(wAt(R,m.tp)-S.rate*(q?.6:Math.min(2.2,dur*.5)),0,R.W);S.play=true;C.snap=1},step(){},paint(t){const inn=.45;labels(q?1:clamp((dur-t)/.3,0,1));if(q){if(t<inn)first=from4(q);else{film.lift=q;photo(q,im,t-inn,dur-inn,first=first||from4(q))}}else say4(m,t,dur)}})}
    shots.push(ending(END_))}
   else{const P4=evenly(ph,Math.floor(o.sec/5)),hold=2.3,slow=.1,dur=o.sec-END_,run=dur-1.2-P4.length*hold*(1-slow);let at4=null,first,im,wi=0;
-   shots.push({dur:dur+30,async load(){for(const q of P4)await full4(q)},start(){S.w=0;S.rate=R.W/Math.max(4,run);S.play=true;const f=F(),mps=(R.total||R.dist?.[R.n-1]||R.W*8)/Math.max(4,run);wideAt(1,y0);C.zo=clamp(Math.max(f.d*.36,mps*2.1),420,f.d*.95);C.dist=f.d;C.goal=null;C.t0=null},
-    step(t,dt){const f=F(),z=Film.ease(t/4),end=clamp((S.w/R.W-.93)/.07,0,1);C.dist=mix(mix(f.d*1.05,C.zo,z),f.d*.9,sst(0,1,end)*.6);C.yaw+=dt*.055;C.pitch=mix(R.snow?.40:.50,.36,z);
+   shots.push({dur:dur+30,async load(){for(const q of P4)await full4(q)},start(){S.w=0;const f=F(),mps=(R.total||R.dist?.[R.n-1]||R.W*8)/Math.max(4,run);wideAt(1,y0);S.rate=R.W/Math.max(4,run);S.play=true;C.zo=clamp(Math.max(f.d*.36,mps*2.1),420,f.d*.95);C.dist=f.d*1.6;C.goal=null},
+    step(t,dt){const f=F(),z=Film.ease(t/4),end=clamp((S.w/R.W-.93)/.07,0,1);C.dist=mix(mix(f.d*1.6,C.zo,z),f.d*1.3,sst(0,1,end)*.6);C.yaw+=dt*.055;C.pitch=mix(R.snow?.40:.50,.36,z);
      if(!at4&&wi<P4.length&&S.w>=P4[wi].w){at4={q:P4[wi],t};im=big.get(at4.q);first=null;wi++}if(at4&&t-at4.t>hold)at4=null;film.ease=at4?slow:1;film.lift=at4&&at4.q;if(S.w>=R.W&&!at4){this.dur=Math.min(this.dur,this.endAt??(this.endAt=t+.5))}},
     paint(t,p){labels(1);const h4=clamp((t-2.9)/.5,0,1)*clamp((this.dur-t)/.3,0,1);if(h4>0)line4(p,h4*(at4?.0+.35:1));if(t<3.3)title(t,3.3);if(at4)photo(at4.q,im,t-at4.t,hold,first=first||from4(at4.q))}});shots.push(ending(END_))}
   const total=Math.round(o.sec*fps);let done=0;const T1=performance.now();
@@ -676,7 +676,7 @@ async function makeFilm(){if(busy||!cur||!R||film)return;stopReel();hideShot();c
    for(let f=0;f/fps<s.dur;f++){stop();const t=f/fps;s.step(t,1/fps);tick(1/fps);
      // wait for the map when the camera runs into new ground
      if(WD&&WD.live()&&!WD.quiet&&spare>0){const b=performance.now();for(let j=0;j<9&&!WD.quiet;j++){await wait(14);N+=8;draw(N,0)}x.drawImage(cv,0,0,w,h);spare-=performance.now()-b}
-     const p=at(R,S.w);x.save();s.paint(t,p);x.restore();x.globalAlpha=1;if(i&&t<.4){x.globalAlpha=1-Film.ease(t/.4);x.drawImage(old,0,0);x.globalAlpha=1}else if(!i&&t<.35){x.fillStyle=`rgba(8,18,34,${1-t/.35})`;x.fillRect(0,0,w,h)}
+     const p=at(R,S.w);x.save();s.paint(t,p);x.restore();x.globalAlpha=1;if(i&&t<.4){x.globalAlpha=1-Film.ease(t/.4);x.drawImage(old,0,0);x.globalAlpha=1}
      await E.add(cv2);done++;if(f%6===0){const g=Math.min(.99,done/total),left=(performance.now()-T1)/done*(total-done)/1000;$('fbar').style.width=(g*100).toFixed(1)+'%';$('fmsg').textContent=done<20?$t('Filming'):left>75?$t('Filming, about {n} min left',{n:Math.round(left/60)}):$t('Filming, about {n} s left',{n:Math.max(1,Math.round(left/5)*5)});await new Promise(r=>{const m=new MessageChannel;m.port1.onmessage=r;m.port2.postMessage(0)})}}}
   $('fbar').style.width='100%';const blob=await E.end();E=null;const nm=(c.ttl+' '+new Date(c.t0).toISOString().slice(0,10)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Ridgeline';filmFile=new File([blob],nm+'.mp4',{type:'video/mp4'});if(filmUrl)URL.revokeObjectURL(filmUrl);filmUrl=URL.createObjectURL(filmFile);$('fvid').src=filmUrl;$('fvid').style.aspectRatio=w+'/'+h;$('fsave').href=filmUrl;$('fsave').download=filmFile.name;$('fshare').hidden=!navigator.canShare?.({files:[filmFile]});$('finf').textContent=`${w} × ${h} · ${$n(blob.size/1e6,blob.size<1e7?1:0)} MB`;fshow('fdone');$('fvid').play().catch(()=>{});($('fshare').hidden?$('fsave'):$('fshare')).focus()}
  catch(e){if(e.message==='stopped')fshow(null);else{console.error(e);$('ferr').textContent=$e(e.message||e);fshow('ffail')}}
