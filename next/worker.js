@@ -1,6 +1,6 @@
 // Background builder: decodes terrain, and turns one map square at a time into houses, trees and a ground map.
 // One copy of this script decodes terrain for everybody, the others build map squares side by side and ask it for heights.
-importScripts('geo.js?v=1798456922');
+importScripts('geo.js?v=1798457189');
 let W = null; const dem = new Map(), vec = new Map(), CZ = 15;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t;
 const cv = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
@@ -72,6 +72,9 @@ function fillCuts(H, L, lines, near, walk) {
   const n = H.n, m = L / GN, r = Math.round(20 / m), g = H.g, dq = new Int32Array(n + 2 * r + 4);
   const run = (a, s) => { let src = a; for (const [sp, ln] of [[1, n], [n, 1]]) { const d = new Float32Array(n * n); for (let q = 0; q < n; q++) { const b = q * ln; let hd = 0, tl = 0; for (let i = 0; i < n + r; i++) { if (i < n) { const x = src[b + i * sp] * s; while (tl > hd && src[b + dq[tl - 1] * sp] * s >= x) tl--; dq[tl++] = i; } while (dq[hd] < i - 2 * r) hd++; if (i >= r) d[b + (i - r) * sp] = src[b + dq[hd] * sp]; } } src = d; } return src; };
   const c = run(run(g, -1), 1), F = new Float32Array(n * n); let deep = 0; for (let k = 0; k < F.length; k++) { F[k] = Math.min(c[k] - g[k], 15); if (F[k] > .5) deep++; } if (!deep) return null;
+  // the filled surface without the facets of the closing
+  let S = c; for (let e = 0; e < 2; e++) for (const [sp, ln] of [[1, n], [n, 1]]) { const d = new Float32Array(n * n), B = 2; for (let q = 0; q < n; q++) { const b = q * ln, v = i => S[b + (i < 0 ? 0 : i >= n ? n - 1 : i) * sp]; let t = 0; for (let i = -B; i <= B; i++) t += v(i); for (let i = 0; i < n; i++) { d[b + i * sp] = t / (2 * B + 1); t += v(i + B + 1) - v(i - B); } } S = d; }
+  for (let k = 0; k < F.length; k++) F[k] = clamp(S[k] - g[k], 0, 15);
   const at = (x, z) => { const u = clamp(x / m + H.p, 0, n - 1.001), v = clamp(z / m + H.p, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + n] * (1 - a) + F[k + n + 1] * a) * b; };
   const M = FN + 1, st = L / FN, G = new Float32Array(M * M); let any = 0; const pad = H.p * m - 4;
   for (const [l, w, soft] of lines) {
@@ -83,8 +86,7 @@ function fillCuts(H, L, lines, near, walk) {
     for (let i = 1; i < N; i++) if (wide[i] > .02 || wide[i - 1] > .02) near(p[i * 2 - 2], p[i * 2 - 1], p[i * 2], p[i * 2 + 1], w + soft, (k, t, dd) => { const v = (wide[i - 1] + (wide[i] - wide[i - 1]) * t) * (1 - sst(w, w + soft, dd)); if (v > G[k]) { G[k] = v; any = 1; } });
   }
   if (!any) return null; const o = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = j * M + i; if (G[k] > .01) { const v = at(i * st, j * st); o[k] = v * sst(.12, .7, v) * G[k]; } }
-  // the facets of the closing go, the fill stays
-  const t = new Float32Array(M * M); for (let e = 0; e < 2; e++) for (const [src, dst, sp, ln] of [[o, t, 1, M], [t, o, M, 1]]) for (let q = 0; q < M; q++) { const b = q * ln, B = 3; let s = 0; const v = i => src[b + clamp(i, 0, M - 1) * sp]; for (let i = -B; i <= B; i++) s += v(i); for (let i = 0; i < M; i++) { dst[b + i * sp] = s / (2 * B + 1); s += v(i + B + 1) - v(i - B); } } return o;
+  return o;
 }
 // centimetres, with two coarser copies for terrain tiles that sample it more widely
 function pack(o) { const out = []; let n = FN, a = o; for (let l = 0; l < 3; l++) { const q = new Int16Array(a.length); for (let k = 0; k < q.length; k++) q[k] = Math.round(clamp(a[k], -300, 300) * 100); out.push(q); if (l < 2) { const M = n + 1, m = n / 2 + 1, b = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { let s = 0, w = 0; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const X = i * 2 + x, Y = j * 2 + y; if (X < 0 || Y < 0 || X > n || Y > n) continue; const e = (2 - Math.abs(x)) * (2 - Math.abs(y)); s += a[Y * M + X] * e; w += e; } b[j * m + i] = s / w; } a = b; n /= 2; } } return out; }
