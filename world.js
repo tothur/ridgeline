@@ -179,7 +179,7 @@ void main(){float i=float(gl_InstanceID);q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.
   // o: u0 v0 S la lo EI EO baseH(x,z) mean(x0,z0,L) snow fall track vec
   function open(o) {
     init(); progs(); close(); const air = Geo.airAt(o.la, o.lo); w = { ...o, id: ++ids, air, ai: 0, gain: [], nodes: new Map(), dem: new Map(), cells: new Map(), demMax: 16, imgs: 0, dems: 0, jobs: 0, ups: [], leaves: new Set(), smoke: [], tex: 0, t0: performance.now() };
-    w.zr = clamp(Math.round(Math.log2(o.S / (o.EO / 4))), 8, 13); for (const k of wks) k.busy = 0; say({ t: 'open', id: w.id, S: o.S, u0: o.u0, v0: o.v0, la: o.la, vec: o.vec, air: air[0] && { u: air[0].u, alt: air[0].alt }, snow: o.snow, pis: o.pis || [], track: o.track, phone, demMax: 14, bare: o.bare, free: o.free || [], aisle: o.aisle || [] });
+    w.zr = clamp(Math.round(Math.log2(o.S / (o.EO / 4))), 8, 13); for (const k of wks) k.busy = 0; say({ t: 'open', id: w.id, S: o.S, u0: o.u0, v0: o.v0, la: o.la, vec: o.vec, air: air[0] && { u: air[0].u, alt: air[0].alt }, snow: o.snow, pis: o.pis || [], track: o.track, phone, demMax: 14, bare: o.bare, free: o.free || [], aisle: o.aisle || [] }); if (o.start) cells([[...o.start, 420]], performance.now());
   }
   // pistes that became known after the start: squares they run through are built again
   function pistes(l) { if (!w || !w.snow || !l?.length) return; w.pis = l; say({ t: 'pis', id: w.id, pis: l }); for (const c of w.cells.values()) if (c.s) c.old = 1; }

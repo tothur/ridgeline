@@ -11,10 +11,15 @@ let line = null, asks = 0; const open_ = new Map(), wait = [];
 const remote = (z, x, y) => { const k = 'r' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { dem.delete(k); dem.set(k, p); return p; } p = new Promise(r => { open_.set(++asks, r); line.postMessage({ i: asks, id: W.id, z, x, y }); }).then(h => { if (!h) dem.delete(k); return h; }); dem.set(k, p); trim(dem, 10); return p; };
 const answer = async (port, m) => { if (W?.id !== m.id) { if (!W || W.id < m.id) wait.push([port, m]); else port.postMessage({ i: m.i }); return; } const h = await height(m.z, m.x, m.y).catch(() => null), c = h && h !== 404 ? h.slice() : null; port.postMessage({ i: m.i, h: c, miss: h === 404 }, c ? [c.buffer] : []); };
 // where only the radar terrain exists, rooftops are taken off with the help of the neighbouring tiles
-async function height(z, x, y) {
+// cleaning radar terrain takes a while and one tile has to wait for another: map squares first, then the ground nearby, then the far country
+const queue = new Map(); let busy = 0;
+const turn = (k, prio) => new Promise(go => { queue.set(k, { go, prio }); if (!busy) { busy = 1; setTimeout(next); } });
+const next = () => { let b = null; for (const [k, q] of queue) if (!b || q.prio < b[1].prio) b = [k, q]; if (!b) { busy = 0; return; } queue.delete(b[0]); b[1].go(); setTimeout(next); };
+const hurry = (k, prio) => { const q = queue.get(k); if (q && prio < q.prio) q.prio = prio; };
+async function height(z, x, y, prio = 0) {
   if (line) return remote(z, x, y);
-  if (!W.bare || z > 12) return raw(z, x, y); const k = 'b' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { dem.delete(k); dem.set(k, p); return p; }
-  p = (async () => { const h = await raw(z, x, y); if (!h || h === 404) { if (!h) dem.delete(k); return h; } const m = new Map([[x + '/' + y, h]]); await Promise.all([-1, 0, 1].flatMap(j => [-1, 0, 1].map(async i => { if (i || j) { const q = await raw(z, x + i, y + j).catch(() => null); if (q && q !== 404) m.set((x + i) + '/' + (y + j), q); } }))); return Geo.bareTile((a, b) => m.get(a + '/' + b), z, x, y, W.la); })();
+  if (!W.bare || z > 12) return raw(z, x, y); const k = 'b' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { hurry(k, prio); dem.delete(k); dem.set(k, p); return p; }
+  p = Geo.bareAt(raw, z, x, y, W.la, () => turn(k, prio)).then(h => { if (!h) dem.delete(k); return h; });
   dem.set(k, p); trim(dem, 26); return p;
 }
 function raw(z, x, y) { // null when the level does not exist here
@@ -184,5 +189,5 @@ async function cell(cx, cy) {
 onmessage = async e => { const m = e.data;
   if (m.t === 'port') { const p = e.ports[0]; if (m.ask) { line = p; p.onmessage = q => { const d = q.data, f = open_.get(d.i); open_.delete(d.i); f && f(d.miss ? 404 : d.h || null); }; } else p.onmessage = q => answer(p, q.data); return; }
   if (m.t === 'open') { W = m; dem.clear(); for (const [p, q] of wait.splice(0)) answer(p, q); return; } if (m.t === 'pis') { if (W && W.id === m.id) W.pis = m.pis; return; } const my = W;
-  if (m.t === 'dem') { const h = await height(m.z, m.x, m.y).catch(() => null), c = h && h !== 404 ? h.slice() : null; postMessage({ t: 'dem', id: my?.id, z: m.z, x: m.x, y: m.y, h: c, miss: h === 404 }, c ? [c.buffer] : []); }
+  if (m.t === 'dem') { const h = await height(m.z, m.x, m.y, 15 - m.z).catch(() => null), c = h && h !== 404 ? h.slice() : null; postMessage({ t: 'dem', id: my?.id, z: m.z, x: m.x, y: m.y, h: c, miss: h === 404 }, c ? [c.buffer] : []); }
   else if (m.t === 'cell') { let r = null; try { r = await cell(m.x, m.y); } catch (x) { console.warn('map square', x.message); } postMessage({ t: 'cell', id: my?.id, x: m.x, y: m.y, r }, r ? [r.vb, r.trees.buffer, r.ground, r.top.buffer, r.veg.buffer, r.decks.buffer, ...(r.town ? [r.town.buffer] : []), ...(r.fix || []).map(a => a.buffer)] : []); } };
