@@ -62,7 +62,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `i18n.js`: languages
 - `insight.js`: highlights, zones, power, turns and season totals
 - `weather.js`: weather history of the ride
-- `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding
+- `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding, levelled roads and filled stream beds. One worker prepares the terrain, two to four build map squares
 - `sw.js`, `manifest.webmanifest`, `icons/`: Home Screen app and offline use
 - `sights.js`: landmarks around Normafa and János-hegy, modelled one by one
 - `swiss.js`: measured shapes of 93 buildings around Grindelwald, First and the Jungfrau (swissBUILDINGS3D 3.0, © swisstopo), with roof colours read from the aerial photos
@@ -72,7 +72,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 
 If map tiles cannot be reached, the terrain is rebuilt from the altitude recorded in the file.
 
-In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` takes them off in flat, built-up areas, so streets are level. Paved roads are drawn from the map's own lines, not from the photo.
+In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` takes them off in flat, built-up areas, so streets are level. Everywhere, the ground under a road is levelled from kerb to kerb with small banks either side, and in winter narrow stream beds that cross a piste are filled with snow; beds that run along a piste stay. Paved roads are drawn from the map's own lines, not from the photo.
 
 ## Data credits
 
