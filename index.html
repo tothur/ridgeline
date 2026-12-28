@@ -43,10 +43,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #prog,#hello{display:grid;gap:14px}#hello p{margin:0 auto 6px;max-width:30ch;font-size:17px;text-wrap:balance}
 #hello div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#hello button{min-height:50px;min-width:190px;padding:0 22px;border-radius:25px;font-weight:650;background:light-dark(#ffffffd9,#ffffff24);box-shadow:0 2px 14px #0a1a2e24}#hello .lang{background:light-dark(#ffffff73,#ffffff24);margin:6px auto 0;width:220px;gap:2px}#hello .lang button{min-height:44px;min-width:0;padding:0;background:none;box-shadow:none;font-size:14px;border-radius:22px}#hello .lang button[aria-pressed=true]{background:var(--on);box-shadow:0 1px 5px #0002}#hello .on{background:var(--tint);color:#fff}
 /* without a map there is no GPU glass, so the panel brings its own */
-.empty :is(#btop,#tools,#camr,#dock,#hud,#names){visibility:hidden}.empty .sheet{z-index:10;background:light-dark(#eef3f8e8,#182335e8);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 12px 50px #0a1a2e40}
+.empty :is(#btop,#tools,#camr,#dock,#hud,#names,#pins){visibility:hidden}.empty .sheet{z-index:10;background:light-dark(#eef3f8e8,#182335e8);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 12px 50px #0a1a2e40}
 </style>
 <canvas id="gl" tabindex="0" aria-label="3D terrain view. Drag to orbit, pinch or scroll to zoom."></canvas>
 <div id="names" aria-hidden="true"></div>
+<div id="pins"></div>
+<button id="shot" aria-label="Open the photo"><img id="shoti" alt=""><small id="shotc"></small></button>
 <div id="load"><svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="currentColor" opacity=".35" d="M0 190 90 120l60 45L270 40l90 95 60-40 130 120 90-70 110 60L880 90l120 95v215H0z"/><path fill="currentColor" opacity=".6" d="M0 280l120-75 80 50 130-110 110 105 90-50 130 95 120-85 100 60 120-80v210H0z"/><path fill="currentColor" d="M0 345l150-55 130 40 170-75 150 80 140-50 120 40 140-60v135H0z"/></svg><img src="icons/icon-192.png" width="96" height="96" alt=""><b>Ridgeline</b><div id="prog"><span id="loadt">Getting ready</span><i><u id="bar"></u></i></div>
 <div id="hello" hidden><p>Your rides, runs, hikes and snow days, replayed in 3D on the real landscape.</p><div><button id="hg" class="on">Connect Garmin</button><button id="hf">Open an activity file</button></div><div class="seg fil lang" role="group" aria-label="Language"><button data-lang="en" lang="en" data-raw aria-pressed="true">English</button><button data-lang="hu" lang="hu" data-raw aria-pressed="false">Magyar</button></div></div></div>
 
@@ -75,7 +77,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #hud .t{display:grid;line-height:1.2}#hud .t small{font-size:13px;font-weight:550;opacity:.88}#hud .t small:empty{display:none}#hud .s i{font-style:normal;min-width:24px;height:24px;border-radius:12px;padding:0 6px;display:grid;place-items:center;font-size:13px;text-shadow:none;background:#fff;color:#0b1220}
 .side.compact #hud .n{font-size:60px}.side.compact #hud .r{gap:12px;margin-top:3px;font-size:16px}.side.compact #hud .s{margin-top:6px}.side.compact #hud{top:calc(76px + var(--st))}
 .land.compact #hud .n{font-size:52px}
-#hud,#names{transition:opacity .25s}.side.compact.sh:not(.land) :is(#hud,#names){opacity:0}
+#hud,#names,#pins{transition:opacity .25s}.side.compact.sh:not(.land) :is(#hud,#names,#pins,#shot){opacity:0;pointer-events:none}.side.compact.sh:not(.land) .pin{pointer-events:none!important}
 </style>
 <button id="btop" class="g" aria-expanded="false" aria-label="Choose a ride"><span id="ico"></span><span id="tt"><b id="ttl">Ridgeline</b><span id="sub"></span></span><svg class="i" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
 <div id="tools" class="g">
@@ -180,17 +182,26 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <div id="foot"><button id="goff" class="txt" hidden>Disconnect Garmin on this device</button></div></div></section>
 
 <section id="pride" class="g sheet" aria-label="Ride details"><header><h2 id="rh">The day</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body"><div class="st" id="st"></div><p id="wxl" class="soft" style="margin:10px 0 14px" hidden></p><div class="seg fil" role="group" aria-label="Ride details"><button id="thl" aria-pressed="true">Highlights</button><button id="tan" aria-pressed="false">Analysis</button><button id="trn" aria-pressed="false">Sections</button></div>
-<div id="phl"><button id="reel" class="wide on">Play highlights</button><div id="hls"></div></div><div id="pan" hidden></div><div id="prn" hidden><div id="runs"></div><p id="simn" style="margin-top:14px;color:var(--soft)"></p></div>
+<div id="phl"><button id="reel" class="wide on">Play highlights</button><button id="bfilm" class="wide" aria-expanded="false">Make a video</button><div id="phos" hidden></div><button id="padd" class="wide">Add photos</button><input id="pfile" type="file" accept="image/*" multiple hidden><p id="pmsg" class="soft" role="status"></p><button id="panyway" class="wide" hidden>Add them where the replay is now</button><div id="hls"></div></div><div id="pan" hidden></div><div id="prn" hidden><div id="runs"></div><p id="simn" style="margin-top:14px;color:var(--soft)"></p></div>
 <label class="fld" for="spk" style="margin-top:16px"><span>Sport</span><select id="spk"><option value="bike">Bike</option><option value="moto">Motorcycle</option><option value="scoot">Scooter</option><option value="skate">Longboard</option><option value="run">Running</option><option value="foot">On foot</option><option value="snow">Snowboard</option><option value="ski">Ski</option></select></label></div></section>
 
 <section id="psea" class="g sheet" aria-label="Season"><header><h2>Season</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body"><p id="smsg" role="status"></p><div id="sbody"></div><button id="sget" class="wide" hidden>Add the last year from Garmin</button></div></section>
+
+<section id="pfilm" class="g sheet" aria-label="Make a video"><header><h2>Make a video</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
+<div class="opt"><span>Shape</span><div class="seg" id="fshape" role="group" aria-label="Shape"><button data-v="tall" aria-pressed="false">9:16</button><button data-v="post" aria-pressed="false">4:5</button><button data-v="wide" aria-pressed="false">16:9</button></div></div>
+<div class="opt" id="fkw"><span>What it shows</span><div class="seg" id="fkind" role="group" aria-label="What it shows"><button data-v="best" aria-pressed="false">Highlights</button><button data-v="all" aria-pressed="false">Whole route</button></div></div>
+<div class="opt"><span>Length</span><div class="seg" id="fsec" role="group" aria-label="Length"><button data-v="15" aria-pressed="false">15 s</button><button data-v="30" aria-pressed="false">30 s</button><button data-v="60" aria-pressed="false">60 s</button></div></div>
+<div class="opt" id="fqw"><span>Picture</span><div class="seg" id="fq" role="group" aria-label="Picture"><button data-v="0" aria-pressed="false">Full HD</button><button data-v="1" aria-pressed="false">4K</button></div></div>
+<div class="opt" id="fphw" hidden><span>Photos<output id="fphn"></output></span><div id="fph"></div></div>
+<button id="fgo" class="wide on">Make the video</button>
+<p class="soft">Light, map and colours are the ones set under Map and light. The video is made on this device and has no sound, so you can add your own music. It shows where you were, so mind routes that start at home.</p></div></section>
 
 <section id="pmap" class="g sheet" aria-label="Map and light"><header><h2>Map and light</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
 <p id="oisl" hidden>Map tiles can’t load on this page, so the terrain is rebuilt from your own altimeter. Clear ground is where you rode; the mist is unexplored.</p><div class="opt" id="omap"><span>Map</span><div class="seg" role="group" aria-label="Map style"><button id="m0" aria-pressed="true">Satellite</button><button id="m1" aria-pressed="false">Relief</button><button id="m2" aria-pressed="false">Slope angle</button></div><div id="leg"><span style="border-color:#ffe14a">30°</span><span style="border-color:#ff9a2b">35°</span><span style="border-color:#f0352b">40°</span><span style="border-color:#8a2f9e">45°+</span></div><p id="legn" style="display:none;margin:8px 0 0;font-size:13px;color:var(--soft)">Based on 30 m terrain, which smooths out short steep pitches. Not for avalanche decisions.</p></div>
 <div class="opt"><span>Colour of the route</span><div class="seg" role="group" aria-label="Trace metric"><button id="q0" aria-pressed="true">Speed</button><button id="q1" aria-pressed="false">Heart rate</button><button id="q2" aria-pressed="false">Gradient</button></div></div>
 <div class="opt"><label for="sun">Time of day<output id="suno">Ride time</output></label><input id="sun" type="range" min="4.5" max="22" step="0.05" value="14"></div>
 <div class="opt" id="osnow"><label for="snow">Snow line<output id="snowo">1000 m</output></label><input id="snow" type="range" min="500" max="3200" step="20" value="1000"></div>
-<button class="tg" id="tln" aria-pressed="true">Track line</button><button class="tg" id="twx" aria-pressed="true">Weather of the day</button><button class="tg" id="twall" aria-pressed="false">Data curtain above the route</button><button class="tg" id="tgho" aria-pressed="false">Lap ghosts</button><button class="tg" id="tpis" aria-pressed="true">Pistes and lifts</button><button class="tg" id="tnam" aria-pressed="true">Place names</button></div></section>
+<button class="tg" id="tln" aria-pressed="true">Track line</button><button class="tg" id="twx" aria-pressed="true">Weather of the day</button><button class="tg" id="twall" aria-pressed="false">Data curtain above the route</button><button class="tg" id="tgho" aria-pressed="false">Lap ghosts</button><button class="tg" id="tpis" aria-pressed="true">Pistes and lifts</button><button class="tg" id="tnam" aria-pressed="true">Place names</button><button class="tg" id="tpho" aria-pressed="true" hidden>Photos</button></div></section>
 
 <section id="pinfo" class="g sheet" aria-label="About Ridgeline"><header><h2>About</h2><button class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="body">
 <div class="seg fil lang" role="group" aria-label="Language"><button data-lang="en" lang="en" data-raw aria-pressed="true">English</button><button data-lang="hu" lang="hu" data-raw aria-pressed="false">Magyar</button></div>
@@ -198,25 +209,55 @@ mark{background:var(--tint);color:#fff;border-radius:9px;padding:1px 7px;font-si
 <h3>Getting around</h3>
 <p>Drag to orbit. Pinch to zoom in on yourself, twist to turn, and move two fingers together to shift the map. The replay slows down as you get nearer. Double-tap to fly down to the rider and again to see the whole route. Drone follows from close by, Close rides right behind. Ride details hold the highlights, the analysis and every run or climb: tap one to jump to it. Season overview, in your ride list, adds everything up and shows all rides of a place on one map.</p>
 <h3>Your data</h3>
-<p>Ride files, heart rate, power and all analysis are read and kept on this device. Garmin rides come through your own private relay, which passes on outdoor activities only. Map servers see which area you load, not your track. The weather service gets the date and a location rounded to about 10 km.</p>
+<p>Ride files, heart rate, power and all analysis are read and kept on this device. Garmin rides come through your own private relay, which passes on outdoor activities only. Your own photos and the videos stay here too until you share them. Map servers see which area you load, not your track. The weather service gets the date and a location rounded to about 10 km.</p>
 <p>With automatic import on, this device keeps a key of its own that can only fetch outdoor activities from your relay. Switching it off deletes the key.</p>
 <h3>How exact it is</h3>
-<p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. A cable car on a hike is left out of its distance and climbing. Turns come from the GPS track, so quick ones are often missed. Zones and efforts are for training, not medical advice. Photos are not from the day of your ride. Weather is an hourly estimate for the area, so local showers and valley fog can differ, and the snow line is computed from it. Houses and trees stand where the map and the photos show them, but their look is drawn. So is the rider’s posture.</p>
+<p>Runs, lifts and climbs are worked out from your altitude curve and matched to the map. A cable car on a hike is left out of its distance and climbing. Turns come from the GPS track, so quick ones are often missed. Zones and efforts are for training, not medical advice. The ground comes from aerial photos, which are not from the day of your ride. Weather is an hourly estimate for the area, so local showers and valley fog can differ, and the snow line is computed from it. Houses and trees stand where the map and the photos show them, but their look is drawn. So is the rider’s posture.</p>
 <h3 id="crd">Map credits</h3>
 <p data-t="credits">Terrain © <a href="https://mapterhorn.com/attribution">Mapterhorn and its sources</a>. <a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), for non-commercial use. Aerial photos © swisstopo (also Swiss 3D buildings), <a href="https://basemap.at/en">basemap.at</a> or, in Hungary, <a href="https://lechnerkozpont.hu">Lechner Tudásközpont</a> 2015–2016 through openstreetmap.hu. Buildings, roads and water: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), adapted; contains Copernicus Climate Change Service information.</p></div></section>
-<script src="i18n.js?v=27"></script>
-<script src="geo.js?v=27"></script>
-<script src="core.js?v=27"></script>
-<script src="garmin.js?v=27"></script>
-<script src="figure.js?v=27"></script>
-<script src="lifts.js?v=27"></script>
-<script src="sights.js?v=27"></script>
-<script src="kitz.js?v=27"></script>
-<script src="swiss.js?v=27"></script>
-<script src="jungfrau.js?v=27"></script>
-<script src="insight.js?v=27"></script>
-<script src="weather.js?v=27"></script>
-<script src="world.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<style>
+#pins{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.pin{position:absolute;left:0;top:0;width:50px;height:62px;padding:0;opacity:0;pointer-events:none;transition:opacity .25s;touch-action:none}.pin.on{opacity:1;pointer-events:auto}.pin:active{transform:none}
+.pin img{position:absolute;left:2px;top:4px;width:46px;height:46px;object-fit:cover;border-radius:14px;border:2.5px solid #fff;box-shadow:0 3px 12px #0a152666;background:#fff}
+.pin::after{content:"";position:absolute;left:19px;top:49px;border:6px solid transparent;border-top:7px solid #fff;border-bottom:0}
+.pin i{position:absolute;right:-3px;top:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;font-style:normal;background:var(--tint);color:#fff;font:normal 700 13px/22px inherit;font-family:inherit;text-align:center}.pin i:empty{display:none}
+#shot{position:fixed;z-index:2;border-radius:22px;background:#fff;padding:3px;box-shadow:0 14px 44px #0a152680;opacity:0;pointer-events:none;transform:scale(.9);transition:transform .35s,opacity .3s;overflow:hidden}
+#shot.on{opacity:1;pointer-events:auto;transform:none;animation:rise .62s cubic-bezier(.2,.9,.25,1)}@keyframes rise{from{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.14)}30%{opacity:1}}
+#shot img{display:block;width:100%;height:100%;object-fit:cover;border-radius:19px}#shot small{position:absolute;left:14px;bottom:11px;color:#fff;font-size:14px;font-weight:650;text-shadow:0 0 3px #0a1526,0 1px 8px #0a1526;font-variant-numeric:tabular-nums}
+#phos,#fph{display:flex;gap:8px;overflow-x:auto;margin:10px -22px 12px;padding:0 22px;scrollbar-width:none}#phos::-webkit-scrollbar,#fph::-webkit-scrollbar{display:none}
+#phos button{flex:none;position:relative}#phos img,#fph img{display:block;width:84px;height:84px;object-fit:cover;border-radius:18px;background:var(--fill)}#phos small{position:absolute;left:9px;bottom:6px;color:#fff;font-size:13px;font-weight:650;text-shadow:0 0 3px #0a1526,0 0 6px #0a1526;font-variant-numeric:tabular-nums}
+#pmsg:empty{display:none}#pmsg{margin:4px 0 8px}#phl .wide{margin:0 0 8px}
+#fph{margin-top:0}#fph button{flex:none;position:relative;border-radius:18px}#fph img{width:64px;height:64px;border-radius:15px;transition:opacity .2s}#fph button[aria-pressed=false] img{opacity:.35}#fph button[aria-pressed=true]::after{content:"";position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:11px;background:var(--tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.500 12.500 3.800 3.800 7.200-8'/%3E%3C/svg%3E")}
+#pfilm .opt:first-child{margin-top:4px}#pfilm .soft{font-size:13px}
+.cover{position:fixed;inset:0;z-index:12;background:#060b14;color:#fff;--fill:#ffffff24;--soft:#ffffffb8;--on:#ffffff3d;--ink:#fff;display:flex;flex-direction:column;padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(14px + var(--sb)) calc(12px + var(--sl))}
+#pv header{display:flex;align-items:center;gap:10px;line-height:1.2}#pv header div{flex:1;padding-left:6px}#pv header b{display:block;font-size:20px;font-variant-numeric:tabular-nums}#pv header small{font-size:13px;color:var(--soft)}
+#pvf{flex:1;min-height:0;display:grid;place-items:center;touch-action:pan-y;margin:10px 0}#pvi{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;-webkit-user-drag:none}
+#pv footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#pv footer button{min-height:48px;padding:0 18px;border-radius:24px;background:var(--fill);font-weight:600;font-size:15px}#pvd[data-sure]{background:#d92d20!important}#pv .x:disabled{opacity:.3}
+#film{align-items:center;justify-content:center;text-align:center}#film>div{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;height:100%;justify-content:center}#film h2{margin:0;font-size:22px;letter-spacing:-.01em}#film p{margin:0;max-width:38ch;text-wrap:balance}
+#fcv,#fvid{flex:0 1 auto;min-height:0;max-width:100%;max-height:calc(100% - 190px);border-radius:22px;background:#0c1524;object-fit:contain}#fbar0{width:min(300px,80%);height:6px;border-radius:3px;background:var(--fill);overflow:hidden}#fbar{height:100%;width:0;background:var(--tint)}
+#fmsg{font-weight:600;font-variant-numeric:tabular-nums}.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.acts>*{min-height:50px;padding:0 24px;border-radius:25px;background:var(--fill);font-weight:650;display:grid;place-items:center;color:#fff;text-decoration:none}.acts .on{background:var(--tint)}
+@media(max-height:480px){#film>div{gap:8px}#fcv,#fvid{max-height:calc(100% - 118px)}#film p.soft{display:none}.acts>*{min-height:44px}}
+</style>
+<div id="pv" class="cover" role="dialog" aria-modal="true" aria-label="Photo" hidden><header><div><b id="pvt"></b><small id="pvs"></small></div><button id="pvp" class="x" aria-label="Previous photo"><svg class="i" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button id="pvn" class="x" aria-label="Next photo"><svg class="i" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button><button id="pvx" class="x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div id="pvf"><img id="pvi" alt=""></div><footer><button id="pvg">Show on the route</button><button id="pvm">Move to where the replay is</button><button id="pvo" hidden></button><button id="pvd">Remove</button></footer></div>
+<div id="film" class="cover" role="dialog" aria-modal="true" aria-label="Video" hidden>
+<div id="fwork" hidden><canvas id="fcv" width="2" height="2" aria-hidden="true"></canvas><div id="fbar0"><div id="fbar"></div></div><p id="fmsg" role="status"></p><p class="soft">Keep Ridgeline open until it is done.</p><div class="acts"><button id="fcx">Cancel</button></div></div>
+<div id="fdone" hidden><video id="fvid" playsinline loop muted controls></video><p id="finf" class="soft"></p><div class="acts"><button id="fshare" class="on">Share or save</button><a id="fsave" href="#">Download</a><button id="fbk">Done</button></div></div>
+<div id="ffail" hidden><h2>The video did not work out</h2><p id="ferr"></p><div class="acts"><button id="fok">Close</button></div></div></div>
+<script src="i18n.js?v=28"></script>
+<script src="geo.js?v=28"></script>
+<script src="core.js?v=28"></script>
+<script src="garmin.js?v=28"></script>
+<script src="figure.js?v=28"></script>
+<script src="lifts.js?v=28"></script>
+<script src="sights.js?v=28"></script>
+<script src="kitz.js?v=28"></script>
+<script src="swiss.js?v=28"></script>
+<script src="jungfrau.js?v=28"></script>
+<script src="insight.js?v=28"></script>
+<script src="weather.js?v=28"></script>
+<script src="world.js?v=28"></script>
+<script src="photos.js?v=28"></script>
+<script src="film.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
