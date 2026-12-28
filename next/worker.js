@@ -1,6 +1,6 @@
 // Background builder: decodes terrain, and turns one map square at a time into houses, trees and a ground map.
 // One copy of this script decodes terrain for everybody, the others build map squares side by side and ask it for heights.
-importScripts('geo.js?v=1798456238');
+importScripts('geo.js?v=1798456382');
 let W = null; const dem = new Map(), vec = new Map(), CZ = 15;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t;
 const cv = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
@@ -11,10 +11,15 @@ let line = null, asks = 0; const open_ = new Map(), wait = [];
 const remote = (z, x, y) => { const k = 'r' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { dem.delete(k); dem.set(k, p); return p; } p = new Promise(r => { open_.set(++asks, r); line.postMessage({ i: asks, id: W.id, z, x, y }); }).then(h => { if (!h) dem.delete(k); return h; }); dem.set(k, p); trim(dem, 10); return p; };
 const answer = async (port, m) => { if (W?.id !== m.id) { if (!W || W.id < m.id) wait.push([port, m]); else port.postMessage({ i: m.i }); return; } const h = await height(m.z, m.x, m.y).catch(() => null), c = h && h !== 404 ? h.slice() : null; port.postMessage({ i: m.i, h: c, miss: h === 404 }, c ? [c.buffer] : []); };
 // where only the radar terrain exists, rooftops are taken off with the help of the neighbouring tiles
-async function height(z, x, y) {
+// cleaning radar terrain takes a while and one tile has to wait for another: map squares first, then the ground nearby, then the far country
+const queue = new Map(); let busy = 0;
+const turn = (k, prio) => new Promise(go => { queue.set(k, { go, prio }); if (!busy) { busy = 1; setTimeout(next); } });
+const next = () => { let b = null; for (const [k, q] of queue) if (!b || q.prio < b[1].prio) b = [k, q]; if (!b) { busy = 0; return; } queue.delete(b[0]); b[1].go(); setTimeout(next); };
+const hurry = (k, prio) => { const q = queue.get(k); if (q && prio < q.prio) q.prio = prio; };
+async function height(z, x, y, prio = 0) {
   if (line) return remote(z, x, y);
-  if (!W.bare || z > 12) return raw(z, x, y); const k = 'b' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { dem.delete(k); dem.set(k, p); return p; }
-  p = (async () => { const h = await raw(z, x, y); if (!h || h === 404) { if (!h) dem.delete(k); return h; } const m = new Map([[x + '/' + y, h]]); await Promise.all([-1, 0, 1].flatMap(j => [-1, 0, 1].map(async i => { if (i || j) { const q = await raw(z, x + i, y + j).catch(() => null); if (q && q !== 404) m.set((x + i) + '/' + (y + j), q); } }))); return Geo.bareTile((a, b) => m.get(a + '/' + b), z, x, y, W.la); })();
+  if (!W.bare || z > 12) return raw(z, x, y); const k = 'b' + z + '/' + x + '/' + y; let p = dem.get(k); if (p) { hurry(k, prio); dem.delete(k); dem.set(k, p); return p; }
+  p = Geo.bareAt(raw, z, x, y, W.la, () => turn(k, prio)).then(h => { if (!h) dem.delete(k); return h; });
   dem.set(k, p); trim(dem, 26); return p;
 }
 function raw(z, x, y) { // null when the level does not exist here
@@ -95,8 +100,7 @@ const lin = v => (v / 255) ** 2.2, rgb = (a, k = 1) => a.map(v => clamp(Math.rou
 const WALLS = [[.60, .54, .43], [.62, .58, .50], [.56, .47, .32], [.52, .44, .35], [.66, .64, .60], [.44, .41, .38], [.62, .47, .30], [.52, .53, .50]], WOOD = [[.23, .125, .06], [.30, .17, .085], [.17, .10, .055], [.42, .28, .16]];
 
 async function cell(cx, cy) {
-  const T0 = performance.now(), TM = [];const tv=[0,0,0];
-  const L = W.S / 2 ** CZ, [vt0, H0, pic] = await Promise.all([vector(cx >> 1, cy >> 1).then(v=>(tv[0]=performance.now()-T0,v)), relief(cx, cy, L, W.snow ? 116 : 46).then(v=>(tv[1]=performance.now()-T0,v)), picture(cx, cy).then(v=>(tv[2]=performance.now()-T0,v))]); TM.push(...tv,performance.now()-T0); if (!H0 || (vt0 === null && W.vec !== 'x')) return null;
+  const L = W.S / 2 ** CZ, [vt0, H0, pic] = await Promise.all([vector(cx >> 1, cy >> 1), relief(cx, cy, L, W.snow ? 116 : 46), picture(cx, cy)]); if (!H0 || (vt0 === null && W.vec !== 'x')) return null;
   const vt = vt0 || {}, ox = (cx & 1), oy = (cy & 1), N = 512; let seed = (cx * 7919 + cy * 104729) % 2147483647 || 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   // tile units to square units: 0..1
   const U = (l, v) => v / l.ext * 2 - ox, Vv = (l, v) => v / l.ext * 2 - oy;
@@ -104,7 +108,7 @@ async function cell(cx, cy) {
   if (W.snow) { for (const l of W.pis || []) runs.push([l.map((v, i) => v - (i & 1 ? Z0 : X0)), 15, 22]); let q = []; const end = () => { if (q.length > 3) runs.push([q, 9, 13]); q = []; }; for (let i = 0; i < (W.track?.length || 0); i += 2) { if (W.track[i] === 1e9) { end(); continue; } const x = W.track[i] - X0, z = W.track[i + 1] - Z0; if (x < -150 || z < -150 || x > L + 150 || z > L + 150) { end(); continue; } if (!q.length || Math.hypot(x - q[q.length - 2], z - q[q.length - 1]) > 3) q.push(x, z); } end(); }
   const roads = []; { const l = vt.transportation; for (const f of l?.f || []) { const w = ROAD[f.pr.class]; if (f.type !== 2 || !(w >= 3) || f.pr.class === 'pier' || f.pr.brunnel) continue; for (const r of f.parts) if (r.length > 3) roads.push([r.map((v, i) => (i & 1 ? Vv(l, v) : U(l, v)) * L), w]); } }
   const fix = level(H0, L, roads, runs), H = !fix ? H0 : (u, v) => { const a = clamp(u, 0, .999999) * FN, b = clamp(v, 0, .999999) * FN, i = a | 0, j = b | 0, x = a - i, y = b - j, k = j * (FN + 1) + i; return H0(u, v) + (fix[k] * (1 - x) + fix[k + 1] * x) * (1 - y) + (fix[k + FN + 1] * (1 - x) + fix[k + FN + 2] * x) * y; };
-  TM.push(performance.now()-T0);/* ground map: red water, green roads and the rider's own line, blue woods */
+  /* ground map: red water, green roads and the rider's own line, blue woods */
   const g = cv(N, N), path = (c, l, f, close) => { c.beginPath(); for (const r of f.parts) { for (let i = 0; i < r.length; i += 2) { const x = U(l, r[i]) * N, y = Vv(l, r[i + 1]) * N; i ? c.lineTo(x, y) : c.moveTo(x, y); } if (close) c.closePath(); } };
   g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round';
   for (const f of vt.landcover?.f || []) if (f.pr.class === 'wood' && f.type === 3) { g.fillStyle = '#00f'; path(g, vt.landcover, f, 1); g.fill('evenodd'); }
@@ -124,7 +128,7 @@ async function cell(cx, cy) {
   const roof = cv(256, 256); roof.globalCompositeOperation = 'lighten';
   // every footprint that touches this square, also those that belong to a neighbour
   const foot0 = cv(256, 256); foot0.fillStyle = '#fff'; if (vt.building) for (const f of vt.building.f) { if (f.type !== 3) continue; for (const [c, M] of [[foot0, 256], [kept, N]]) { c.beginPath(); for (const r of f.parts) { for (let i = 0; i < r.length; i += 2) { const x = U(vt.building, r[i]) * M, y = Vv(vt.building, r[i + 1]) * M; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); } c.fill('evenodd'); } }
-  TM.push(performance.now()-T0);/* houses */
+  /* houses */
   const F = [], B = [], push = (x, y, z, u, v, n, ty, c) => { F.push(x, y, z, u, v); B.push(n[0] * 127, n[1] * 127, n[2] * 127, ty, c[0], c[1], c[2], c[3] ?? 255); };
   const alpine = H(.5, .5) > 750; let houses = 0;
   const bl = vt.building; if (bl) for (const f of bl.f) { if (f.type !== 3 || f.pr.hide_3d) continue;
@@ -153,7 +157,7 @@ async function cell(cx, cy) {
       } else { const e = Geo.ears(R); for (let i = 0; i < e.t.length; i += 3) for (const k of [0, 2, 1]) { const p = e.P[e.t[i + k]]; push(p[0], eave, p[1], p[0], p[1], [0, 1, 0], 3, rcol); } }
     } }
 
-  TM.push(performance.now()-T0);/* bridges */
+  /* bridges */
   const decks = []; for (const f of vt.transportation?.f || []) { if (f.type !== 2 || f.pr.brunnel !== 'bridge') continue; const l = vt.transportation, wd = ({ rail: 5, transit: 5 }[f.pr.class] || (ROAD[f.pr.class] || 3) * 1.12) / 2, ext = l.ext;
     for (const r of f.parts) { const n = r.length / 2, pt = []; for (let i = 0; i < n; i++) pt.push([U(l, r[i * 2]) * L, Vv(l, r[i * 2 + 1]) * L]); let len = 0; const at = [0]; for (let i = 1; i < n; i++) at.push(len += Math.hypot(pt[i][0] - pt[i - 1][0], pt[i][1] - pt[i - 1][1])); if (len < 14) continue; const clip = i => r[i * 2] <= 0 || r[i * 2 + 1] <= 0 || r[i * 2] >= ext || r[i * 2 + 1] >= ext, hh = i => H(pt[i][0] / L, pt[i][1] / L); let h0 = hh(0), h1 = hh(n - 1); if (clip(0) && !clip(n - 1)) h0 = h1; else if (clip(n - 1) && !clip(0)) h1 = h0; else if (clip(0) && clip(n - 1)) { h0 += 8; h1 += 8; }
       const rise = Math.min(len * .012, 3), Y = d => mix(h0, h1, d / len) + .35 + rise * Math.sin(Math.PI * clamp(d / len, 0, 1)); for (let i = 1; i < n; i++) { const m = Math.max(1, Math.ceil((at[i] - at[i - 1]) / 18)); for (let q = 0; q < m; q++) { const a = q / m, b = (q + 1) / m, x0 = mix(pt[i - 1][0], pt[i][0], a), z0 = mix(pt[i - 1][1], pt[i][1], a), x1 = mix(pt[i - 1][0], pt[i][0], b), z1 = mix(pt[i - 1][1], pt[i][1], b), y0 = Y(mix(at[i - 1], at[i], a)), y1 = Y(mix(at[i - 1], at[i], b)), dx = x1 - x0, dz = z1 - z0, dl = Math.hypot(dx, dz); if (dl < .3) continue; const mx = (x0 + x1) / 2 / L, mz = (z0 + z1) / 2 / L; if (mx < 0 || mz < 0 || mx >= 1 || mz >= 1) continue; decks.push(x0, z0, y0, dx, dz, y1 - y0, wd, 0);
@@ -170,7 +174,7 @@ async function cell(cx, cy) {
   const town = new Uint8Array(65536); let urban = 0; { const rd = foot0.getImageData(0, 0, 256, 256).data, M = 256, I = new Float64Array((M + 1) * (M + 1)); for (let j = 0; j < M; j++) { let s = 0; for (let i = 0; i < M; i++) { s += rd[(j * M + i) * 4 + 3] > 127 ? 1 : 0; I[(j + 1) * (M + 1) + i + 1] = I[j * (M + 1) + i + 1] + s; } } if (I[I.length - 1] > M * M * .05) { const pk = cv(M, M); pk.fillStyle = '#fff'; for (const lay of ['landcover', 'landuse']) for (const f of vt[lay]?.f || []) if (f.type === 3 && /grass|wood|farm|cemetery|pitch|wetland|sand/.test(f.pr.class)) { pk.beginPath(); for (const r of f.parts) { for (let i = 0; i < r.length; i += 2) { const x = U(vt[lay], r[i]) * M, y = Vv(vt[lay], r[i + 1]) * M; i ? pk.lineTo(x, y) : pk.moveTo(x, y); } pk.closePath(); } pk.fill('evenodd'); } const pd = pk.getImageData(0, 0, M, M).data, R = Math.round(75 / L * M);
         for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a = Math.max(0, i - R), b = Math.min(M, i + R + 1), c = Math.max(0, j - R), d = Math.min(M, j + R + 1), q = (I[d * (M + 1) + b] - I[c * (M + 1) + b] - I[d * (M + 1) + a] + I[c * (M + 1) + a]) / ((b - a) * (d - c)), t = clamp((q - .18) / .09, 0, 1); town[j * M + i] = 255 * t * (1 - pd[(j * M + i) * 4 + 3] / 255); } urban = 1; } }
 
-  TM.push(performance.now()-T0);/* trees: from the photo where it is sharp, from the woods on the map otherwise */
+  /* trees: from the photo where it is sharp, from the woods on the map otherwise */
   const roof0 = new Uint8Array(65536); if (urban) { const d = foot0.getImageData(0, 0, 256, 256).data; for (let j = 1; j < 255; j++) for (let i = 1; i < 255; i++) { const k = j * 256 + i; roof0[k] = d[k * 4 + 3] || d[k * 4 - 1] || d[k * 4 + 7] || d[(k - 256) * 4 + 3] || d[(k + 256) * 4 + 3] ? 1 : 0; } }
   const gd = g.getImageData(0, 0, N, N), kd = kept.getImageData(0, 0, N, N).data, T = [], tl = W.la > 46.9 ? 1980 : 1950, step = W.phone ? 6.6 : 5.6, m = Math.floor(L / step), Q = 4, blocks = Array.from({ length: Q * Q * 2 }, () => []);
   const green = (x, y) => { if (!pic) return 1; let r = 0, G = 0, b = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const q = (clamp(y + j, 0, N - 1) * N + clamp(x + i, 0, N - 1)) * 4; r += pic.d[q]; G += pic.d[q + 1]; b += pic.d[q + 2]; } r /= 2295; G /= 2295; b /= 2295; return clamp((.43 - (r + G) / 2) / .12, 0, 1) * (G > r * .97 ? 1 : G > r * .9 ? .4 : 0) * (b < G * 1.08 ? 1 : .2); };
@@ -180,10 +184,10 @@ async function cell(cx, cy) {
   const rd = roof.getImageData(0, 0, 256, 256).data, top = new Uint8Array(65536), veg = new Uint8Array(65536); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const k = j * 256 + i, q = (j * 2 * N + i * 2) * 4; top[k] = Math.max(rd[k * 4], gd.data[q + 2] > 120 && kd[q + 3] < 60 ? 32 : 0); if (!rd[k * 4] && gd.data[q] < 60 && gd.data[q + 1] < 200 && town[k] < 100 && Math.max(edge[q >> 2], edge[(q >> 2) + 1], edge[(q >> 2) + N] || 0, edge[(q >> 2) + N + 1] || 0) < 122) { let gn = .5; if (pic) { const r = pic.d[q], G = pic.d[q + 1], b = pic.d[q + 2]; gn = clamp((G - Math.max(r * .97, b)) / 16 + (pic.sharp ? clamp((330 - r - G) / 130, 0, 1) * .17 - .02 : .15), 0, 1); } veg[k] = 255 * (gd.data[q + 2] > 120 ? .42 : gn) * (gd.data[q + 1] > 60 ? .35 : 1); } }
   for (let k = 0; k < edge.length; k++) gd.data[k * 4 + 3] = edge[k];
   const nv = F.length / 5, vb = new ArrayBuffer(nv * 28), f32 = new Float32Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb); for (let i = 0; i < nv; i++) { for (let c = 0; c < 5; c++) f32[i * 7 + c] = F[i * 5 + c]; for (let c = 0; c < 4; c++) i8[i * 28 + 20 + c] = Math.round(B[i * 8 + c]); for (let c = 0; c < 4; c++) u8[i * 28 + 24 + c] = B[i * 8 + 4 + c]; }
-  TM.push(performance.now()-T0);return { tm: TM.map(Math.round), at: performance.timeOrigin+T0, vb, nv, houses, trees: TI, list, top, veg, decks: new Float32Array(decks), ground: gd.data.buffer, town: urban ? town : null, fix: fix && pack(fix), y: H(.5, .5) };
+  return { vb, nv, houses, trees: TI, list, top, veg, decks: new Float32Array(decks), ground: gd.data.buffer, town: urban ? town : null, fix: fix && pack(fix), y: H(.5, .5) };
 }
 onmessage = async e => { const m = e.data;
   if (m.t === 'port') { const p = e.ports[0]; if (m.ask) { line = p; p.onmessage = q => { const d = q.data, f = open_.get(d.i); open_.delete(d.i); f && f(d.miss ? 404 : d.h || null); }; } else p.onmessage = q => answer(p, q.data); return; }
   if (m.t === 'open') { W = m; dem.clear(); for (const [p, q] of wait.splice(0)) answer(p, q); return; } if (m.t === 'pis') { if (W && W.id === m.id) W.pis = m.pis; return; } const my = W;
-  if (m.t === 'dem') { const h = await height(m.z, m.x, m.y).catch(() => null), c = h && h !== 404 ? h.slice() : null; postMessage({ t: 'dem', id: my?.id, z: m.z, x: m.x, y: m.y, h: c, miss: h === 404 }, c ? [c.buffer] : []); }
+  if (m.t === 'dem') { const h = await height(m.z, m.x, m.y, 15 - m.z).catch(() => null), c = h && h !== 404 ? h.slice() : null; postMessage({ t: 'dem', id: my?.id, z: m.z, x: m.x, y: m.y, h: c, miss: h === 404 }, c ? [c.buffer] : []); }
   else if (m.t === 'cell') { let r = null; try { r = await cell(m.x, m.y); } catch (x) { console.warn('map square', x.message); } postMessage({ t: 'cell', id: my?.id, x: m.x, y: m.y, r }, r ? [r.vb, r.trees.buffer, r.ground, r.top.buffer, r.veg.buffer, r.decks.buffer, ...(r.town ? [r.town.buffer] : []), ...(r.fix || []).map(a => a.buffer)] : []); } };
