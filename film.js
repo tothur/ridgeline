@@ -47,6 +47,6 @@ const Film = (() => {
       photo(im, from, to, u, push) { if (u <= 0) return; const e = ease(u), m = (a, b) => a + (b - a) * e, X = m(from.x, to.x), Y = m(from.y, to.y), Q = m(from.w, to.w), H = m(from.h, to.h), rim = Math.max(3, 7 * k * e), r = m(12 * k, 34 * k); x.save(); x.globalAlpha = Math.min(1, u * 5); x.shadowColor = 'rgba(4,12,26,.5)'; x.shadowBlur = 50 * k * e; x.shadowOffsetY = 16 * k * e; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(X - Q / 2, Y - H / 2, Q, H, r); x.fill(); x.shadowColor = 'transparent'; x.beginPath(); x.roundRect(X - Q / 2 + rim, Y - H / 2 + rim, Q - 2 * rim, H - 2 * rim, Math.max(1, r - rim)); x.clip(); P.cover(im, X - Q / 2 + rim, Y - H / 2 + rim, Q - 2 * rim, H - 2 * rim, 1 + .05 * push); x.restore(); },
       cover(im, X, Y, W, H, z = 1) { const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.max(W / iw, H / ih) * z, cw = W / s, ch = H / s; x.imageSmoothingQuality = 'high'; x.drawImage(im, (iw - cw) / 2, (ih - ch) / 2, cw, ch, X, Y, W, H); } };
     return P; }
-  return { mux, open, setup, pen, ease };
+  return { mux, open, setup, pen, ease, FONT };
 })();
 if (typeof module !== 'undefined') module.exports = Film;
