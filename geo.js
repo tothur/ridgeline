@@ -103,6 +103,18 @@ const Geo = (() => {
   async function img(u, ms = 20000) { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) return r.status === 404 || r.status === 204 ? 404 : null; const b = await r.blob(); return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).catch(() => createImageBitmap(b)); } catch (e) { return null; } finally { clearTimeout(k); } }
   // a busy server gets a second chance
   const shot = async (s, z, x, y) => { let i = await img(url(s.u, z, x, y)); if (!i) { await new Promise(r => setTimeout(r, 500 + Math.random() * 900)); i = await img(url(s.u, z, x, y)); } return s.alt && (!i || i === 404) ? img(url(s.alt, z, x, y)) : i; };
-  return { shot, bare, bareTile, bareAt, inHu, mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
+  // shading by steepness, direction, flat spots or extreme ground, and height lines: one piece of shader code for near and far terrain
+  // g: normal of the bare terrain, y: height, li: how much light falls on it
+  const OVER = `uniform vec3 uOv;
+vec3 over(vec3 l,vec3 g,float y,float li){float s=degrees(acos(clamp(g.y,0.,1.))),a=0.;vec3 c=vec3(0.);
+ if(uOv.x>.5&&uOv.x<1.5){c=s<35.?vec3(1.,.65,.013):s<40.?vec3(1.,.19,.007):s<45.?vec3(.81,.017,.011):vec3(.27,.024,.44);a=smoothstep(29.4,30.6,s);}
+ else if(uOv.x>1.5&&uOv.x<2.5){vec2 q=normalize(g.xz+vec2(1e-5)),w=q*q;c=w.x*(q.x>0.?vec3(.02,.45,.12):vec3(.48,.07,.74))+w.y*(q.y>0.?vec3(1.,.19,.01):vec3(.028,.147,1.));a=smoothstep(5.,9.,s);}
+ else if(uOv.x>2.5&&uOv.x<3.5){c=mix(vec3(.012,.153,1.),vec3(.27,.63,1.),smoothstep(3.7,4.3,s));a=1.-smoothstep(6.6,7.4,s);}
+ else if(uOv.x>3.5){c=s<50.?vec3(1.,.35,.013):s<60.?vec3(.81,.017,.011):vec3(.195,.005,.11);a=smoothstep(44.4,45.6,s);}
+ l=mix(l,c*(.10+.95*li),a*.76*uOv.y);
+ if(uOv.z>.01){float f=max(fwidth(y),1e-4),p=abs(fract(y/20.-.5)-.5)*20./f,q=abs(fract(y/100.-.5)-.5)*100./f,k=max((1.-smoothstep(.5,1.4,p))*.42*smoothstep(12.,4.,f),(1.-smoothstep(.8,1.9,q))*.72*smoothstep(60.,20.,f));l=mix(l,vec3(.09,.055,.03)*(.25+li),k*uOv.z);}
+ return l;}
+`;
+  return { OVER, shot, bare, bareTile, bareAt, inHu, mvt, area, polys, ears, DEM, decode, win, spline, AIR, S2, url, airAt, img };
 })();
 if (typeof module !== 'undefined') module.exports = Geo;
