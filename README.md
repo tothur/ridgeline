@@ -33,6 +33,16 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 **Make a video** films the highlights or the whole route as an MP4 (9:16, 4:5 or 16:9; 15, 30 or 60 seconds; 4K on a computer), with title, numbers, photos and closing credits. Every frame is drawn and encoded on the device, waiting for the map to be sharp, so the result does not depend on how fast the device is. It needs a browser with H.264 WebCodecs, such as Safari 16.4 or later, or Chrome. There is no sound. `film.js` holds the MP4 writer and lettering, `photos.js` the photo reader and storage.
 
+## Explore, terrain shading and planning
+
+**Explore a mountain** (under Your rides or on the welcome screen) opens any place in 3D without a ride: search for a peak, resort or town, type coordinates, or use your position, in today's landscape or in winter or summer. Drag to move, pinch to zoom and turn, two fingers up or down to tilt. Tap the ground for its height, steepness and direction.
+
+**Terrain shading** (under Map and light, on rides too) colours steepness from 30°, the direction a slope faces, flat spots or extreme ground, and adds contour lines. It is worked out from the terrain model on the graphics chip. The model smooths out short steep pitches and knows nothing about snow, so it is no basis for avalanche decisions.
+
+**Plan a route** by tapping points. Between them the route follows paths (on foot, bike), pistes and lifts, or a straight line. Drag a point to move it, tap the line to add one in between. Length, height, time and gradient update as you go; times are estimates. A saved plan sits among the rides, can be flown, filmed, edited, synced and exported as GPX, and stays out of the season and the heatmap. A GPX route without times opens as a plan.
+
+Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGIS OSRM server as a reserve), which receives only the tapped points. Pistes and lifts are joined up on the device. Places are looked up with [Nominatim](https://nominatim.org), heights of single points with Open-Meteo.
+
 ## Heatmap
 
 **Heatmap** (under Your rides) lays every track of a region over a darkened landscape and lets the ground you cover most glow brightest. A stretch counts once per visit, lifts are left out, and the same road is drawn once however many tracks run along it. Filter by sport and year, switch region, or fly to your most travelled spot. It is computed on the device from the full tracks.
@@ -78,6 +88,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the riders, runner, hiker, bike, motorcycle, scooter and boards; `node tools/build-models.js` rebuilds the packed models
 - `i18n.js`: languages
+- `plan.js`: place search, path finding over pistes and lifts, height and time of a route, GPX
 - `insight.js`: highlights, zones, power, turns and season totals
 - `weather.js`: weather history of the ride
 - `worker.js`, `geo.js`: background building of map squares, vector tile and height decoding, levelled roads and filled stream beds. One worker prepares the terrain, two to four build map squares
