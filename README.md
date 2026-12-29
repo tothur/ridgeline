@@ -43,6 +43,18 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGIS OSRM server as a reserve), which receives only the tapped points. Pistes and lifts are joined up on the device. Places are looked up with [Nominatim](https://nominatim.org), heights of single points with Open-Meteo.
 
+**Conditions** (the snowflake in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
+
+## Logbook and comparing
+
+**Logbook** (under Your rides) keeps every sport on its own: snow days by winter, everything else by year, each with its totals and a 3D picture of every ride. Pictures are taken on the device while a ride is open, or for all rides in one go, and are kept only there.
+
+Under Sections, runs and climbs can be sorted, and **Compare two** lays two of them over each other: speed along the way, time gap and numbers. The same run is also found on other days.
+
+## Share cards
+
+**Share card** (under Ride details, or on a season in the logbook) makes a picture in 9:16, 4:5 or 1:1: the 3D scene, a poster, a contour map, your own photo, or a transparent sticker with only the line and the numbers. Drag to turn the view, choose the numbers, change the title. Seasons come as layered ridges, one per day, or as a grid of tracks. A card shows where you were, so mind routes that start at home.
+
 ## Heatmap
 
 **Heatmap** (under Your rides) lays every track of a region over a darkened landscape and lets the ground you cover most glow brightest. A stretch counts once per visit, lifts are left out, and the same road is drawn once however many tracks run along it. Filter by sport and year, switch region, or fly to your most travelled spot. It is computed on the device from the full tracks.
@@ -84,6 +96,8 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `index.html`: page and interface
 - `app.js`: WebGL2 renderer, camera and controls
 - `core.js`: file import, ride analysis, base map
+- `snow.js`: forecast, avalanche levels and the curves for comparing runs
+- `card.js`: drawing of the share cards and season pictures
 - `world.js`: streaming terrain and photos, houses, trees, shadows and the animated rider
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the riders, runner, hiker, bike, motorcycle, scooter and boards; `node tools/build-models.js` rebuilds the packed models
