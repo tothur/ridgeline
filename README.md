@@ -61,7 +61,7 @@ Tap a card for the **season overview**: how the season grows day by day against 
 
 **Settings** (the gear) holds the map and light options, language, backup and sync, Garmin import, and the notes on data, accuracy and map credits.
 
-Under Sections, runs and climbs can be sorted, and **Compare two** lays two of them over each other: speed along the way, time gap and numbers. The same run is also found on other days.
+Under Sections, runs and climbs can be sorted, and **Compare two** lays two of them over each other: speed along the way, time gap and numbers. The same run is also found on other days. The average speed of a run on snow counts from the moment you really start going down until you stop at the bottom. Walking over from the lift, buckling up, queueing and standing on the slope are left out; standing time on the way is shown on its own.
 
 ## Share cards
 
