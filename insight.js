@@ -1,6 +1,6 @@
 // Ridgeline insight: the best moments of a ride, how hard it was, and how a whole season adds up. Runs on this device only.
 const Insight = (() => {
-  const VER = 5, clamp = (x, a, b) => x < a ? a : x > b ? b : x, sum = a => a.reduce((x, y) => x + y, 0), r0 = Math.round;
+  const VER = 6, clamp = (x, a, b) => x < a ? a : x > b ? b : x, sum = a => a.reduce((x, y) => x + y, 0), r0 = Math.round;
   const dur = s => { s = r0(s); const h = s / 3600 | 0, m = (s / 60 | 0) % 60; return h ? $t('{t} h', { t: `${h}:${String(m).padStart(2, '0')}` }) : $t('{t} min', { t: m >= 10 ? m : `${m}:${String(s % 60).padStart(2, '0')}` }); };
   const km = m => m >= 9950 ? r0(m / 1000) + ' km' : $n(m / 1000, 1) + ' km';
 
