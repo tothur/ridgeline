@@ -59,10 +59,10 @@ const Insight = (() => {
     const o = [], G = gaps(T), seg = i => T.segs[T.s[i]], add = (id, n, val, sub, i, j, cam, tp) => { if (i != null && j > i) o.push({ id, n, val, sub, t0: T.t[i], t1: T.t[j], tp: tp ?? T.t[(i + j) >> 1], cam }); };
     // the moment of highest heart rate, on snow while riding rather than on a lift
     const peak = (i, j) => { let m = -1; for (let k = i; k <= j; k++) if ((!T.snow || seg(k).k === 'R') && (m < 0 || T.h[k] > T.h[m])) m = k; return m < 0 ? (i + j) >> 1 : m; };
-    const SP = T.sport, moto = SP === 'moto', skate = SP === 'skate', scoot = SP === 'scoot', lim = T.snow ? 45 : moto ? 85 : skate ? 42 : 33, run = (i, j) => G[i] === G[j] && (!T.snow || T.s[i] === T.s[j] && seg(i).k === 'R');
+    const SP = T.sport, moto = SP === 'moto', skate = SP === 'skate', scoot = SP === 'scoot', lim = T.snow ? 45 : moto ? 85 : skate ? 42 : 33, run = (i, j) => !(T.ad && j >= T.ad) && G[i] === G[j] && (!T.snow || T.s[i] === T.s[j] && seg(i).k === 'R');
     const sp = best(T, 't', 5, (i, j) => (T.dist[j] - T.dist[i]) / (T.t[j] - T.t[i]), (i, j) => run(i, j) && (T.dist[j] - T.dist[i]) / (T.t[j] - T.t[i]) < lim); if (sp && sp.s > 4 && !T.foot) add('speed', $t('Top speed'), r0(sp.s * 3.6) + ' km/h', $t('held for 5 seconds'), sp.i, sp.j, 'cls');
     const top = T.e.reduce((m, v, i) => v > T.e[m] ? i : m, 0), max = (l, f) => l.reduce((m, g) => !m || f(g) > f(m) ? g : m, null);
-    if (T.snow) { const R = T.segs.filter(g => g.k === 'R' && g.dn > 40 && g.d > 200);
+    if (T.snow) { const R = T.segs.filter(g => g.k === 'R' && !g.man && g.dn > 40 && g.d > 200);
       if (R.length) { const v = max(R, g => g.dn), l = max(R, g => g.d); add('drop', $t(v === l ? 'Longest run' : 'Biggest drop'), r0(v.dn) + ' m', `${v.n}, ${km(v.d)}`, v.i0, v.i1, 'drn', T.t[v.i0] + (T.t[v.i1] - T.t[v.i0]) * .35); if (l !== v) add('long', $t('Longest run'), km(l.d), $t('{n}, {d} m down', { n: l.n, d: r0(l.dn) }), l.i0, l.i1, 'drn', T.t[l.i0] + (T.t[l.i1] - T.t[l.i0]) * .5);
         const q = R.length > 2 && max(R.filter(g => g.dn > 100 && g.d > 600), g => g.av); if (q) add('avg', $t('Fastest run'), $n(q.av, 1) + ' km/h', $t('{n}, average over {d}', { n: q.n, d: km(q.d) }), q.i0, q.i1, 'cls', T.t[q.i0] + (T.t[q.i1] - T.t[q.i0]) * .42);
         const st = best(T, 'dist', 120, (i, j) => (T.e[i] - T.e[j]) / (T.dist[j] - T.dist[i]), run); if (st && st.s > .2) add('steep', $t('Steepest pitch'), r0(Math.atan(st.s) * 57.296) + '°', $t('average over {d} m', { d: 120 }), st.i, st.j, 'cls');
@@ -87,7 +87,7 @@ const Insight = (() => {
   /* ---------- seasons ---------- */
   // what is kept of each ride for the season: numbers, records and a thin outline of the track
   // each run or climb with its ends, so the same one can be found again on another day
-  const parts = (T, raw) => { const at = i => [+raw.la[i].toFixed(5), +raw.lo[i].toFixed(5)], down = T.snow || T.sport === 'skate'; return T.segs.filter(g => T.snow ? g.k === 'R' : g.k === (down ? 'D' : 'C') && (down ? g.dn : g.up) > 25).slice(0, 80).map(g => ({ n: g.n, no: g.no || '', dn: r0(down ? g.dn : g.up), d: r0(g.d), v: +(g.v || 0).toFixed(1), s: r0(g.ride || g.t1 - g.t0), ...(g.av ? { av: +g.av.toFixed(1) } : {}), ...(g.rest >= 5 ? { r: r0(g.rest) } : {}), q: g.turns || 0, t: r0(g.t0), i: [g.i0, g.i1], a: at(g.i0), b: at(g.i1) })); };
+  const parts = (T, raw) => { const at = i => [+raw.la[i].toFixed(5), +raw.lo[i].toFixed(5)], down = T.snow || T.sport === 'skate'; return T.segs.filter(g => T.snow ? g.k === 'R' : g.k === (down ? 'D' : 'C') && (down ? g.dn : g.up) > 25).slice(0, 80).map(g => ({ n: g.n, no: g.no || '', dn: r0(down ? g.dn : g.up), d: r0(g.d), v: +(g.v || 0).toFixed(1), s: r0(g.ride || g.t1 - g.t0), ...(g.av ? { av: +g.av.toFixed(1) } : {}), ...(g.rest >= 5 ? { r: r0(g.rest) } : {}), ...(g.man ? { m: 1 } : {}), q: g.turns || 0, t: r0(g.t0), i: [g.i0, g.i1], a: at(g.i0), b: at(g.i1) })); };
   // the outline of the day's heights in 56 steps, for the season picture
   const ridge = T => { const N = 56, o = [], L = T.dist[T.n - 1] || 1; for (let j = 0, i = 0; j < N; j++) { while (i < T.n - 1 && T.dist[i] < L * j / (N - 1)) i++; o.push(r0(T.e[i])); } return o; };
   function digest(T, raw, A) {

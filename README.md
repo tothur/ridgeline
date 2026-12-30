@@ -43,6 +43,8 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGIS OSRM server as a reserve), which receives only the tapped points. Pistes and lifts are joined up on the device. Places are looked up with [Nominatim](https://nominatim.org), heights of single points with Open-Meteo.
 
+**Edit track** (ride details of a ski or snowboard day) cuts the start or the end off on a timeline of the day, or extends the track: tap the map where you finished, and the way there follows the pistes and lifts of OpenStreetMap, open or closed. The added part is an estimate from your average speed that day and the speed of the day's lifts. It counts for metres, distance and runs, but not for speeds, records or segments, and is marked as added. The full recording is kept with the ride and can be brought back at any time.
+
 **Open today** colours pistes and lifts in Explore by the resort's own report: open pistes in their colour, closed ones grey and dashed, lifts green or red. It covers Grindelwald, Wengen, First and Mürren ([Jungfrau Railways](https://www.jungfrau.ch/en-gb/jungfrau-ski-region/slope-report/)) and Kitzsteinhorn with Maiskogel ([Kitzsteinhorn](https://www.kitzsteinhorn.at/en/winter/information/ski-map-opening-times), through the resort's Intermaps live map). Conditions lists every lift and piste. The visitor's own browser reads the report, at most every five minutes while such a map is open, and does not store it. Shapes and numbers on the map come from OpenStreetMap; where the two cannot be matched with certainty, no status is shown. These are the feeds behind the resorts' websites, not public services: ask the resorts before offering this to others.
 
 **Conditions** (the snowflake in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
@@ -116,6 +118,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the riders, runner, hiker, bike, motorcycle, scooter and boards; `node tools/build-models.js` rebuilds the packed models
 - `i18n.js`: languages
+- `edit.js`: trimming and extending a snow track
 - `live.js`: open lifts and pistes, matched to the map
 - `segs.js`: cutting a segment and finding it in other rides
 - `plan.js`: place search, path finding over pistes and lifts, height and time of a route, GPX

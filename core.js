@@ -93,9 +93,11 @@ function process(raw,box){
  for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1];
   // average speed: way over time from start to stop, without standing on the way
   if(g.k==='R'||sport==='skate'&&g.k==='D'){let r=0,c=0;for(const[a,b]of stands(g.i0,g.i1)){r+=t[b]-t[a];c+=dist[b]-dist[a]}g.rest=r;g.ride=Math.max(1,g.t1-g.t0-r);g.av=(g.d-c)/g.ride*3.6}}
+ // a section with points added by hand is an estimate
+ const ad=raw.ed?.k||0;if(ad)for(const g of segs)if(g.i1>=ad){g.man=g.i0>=ad?1:2;if(g.man===2){g.v=0;for(let i=g.i0;i<ad;i++)g.v=Math.max(g.v,vs[i]*3.6)}}
  // climbed metres with a 3 m threshold so sensor noise does not count
  let up=0,down=0,ref=e[0],mv_=0;for(let i=1;i<n;i++){if(lift&&lift[i]){ref=e[i];continue}if(e[i]>ref+3){up+=e[i]-ref;ref=e[i]}else if(e[i]<ref-3){down+=ref-e[i];ref=e[i]}if(vs[i]>(foot?MV:.8)&&!brk[i])mv_+=t[i]-t[i-1]}
- return{n,t,x,z,e,h,dist,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,sport,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}
+ return{n,t,x,z,e,h,dist,ad,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,sport,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}
 
 /* ---------- names from OpenStreetMap ---------- */
 const PLACE=/hut|viewpoint/;
@@ -162,9 +164,9 @@ async function osmFetch(T,E){const d=E/2/111320,la=T.la0,lo=T.lo0,k=1/Math.cos(l
 /* ---------- rides kept in this browser ---------- */
 // two shelves: 'meta' is small and read at start, 'data' holds the tracks and is read one ride at a time.
 // 'rides' is the first version's shelf; its rides move over one by one, each in a single all-or-nothing step
-const BIG=['t','la','lo','e','h','p','c','tp','osm'],ENC={t:Float32Array,la:Int32Array,lo:Int32Array,e:Float32Array,h:Uint8Array,p:Uint16Array,c:Uint8Array,tp:Int8Array};
+const BIG=['t','la','lo','e','h','p','c','tp','osm','src'],ENC={t:Float32Array,la:Int32Array,lo:Int32Array,e:Float32Array,h:Uint8Array,p:Uint16Array,c:Uint8Array,tp:Int8Array};
 const meta=raw=>{const o={};for(const k in raw)if(!BIG.includes(k))o[k]=raw[k];o.N=raw.t?raw.t.length:raw.N;return o};
-const enc=raw=>{const o={osm:raw.osm};for(const k in ENC)if(raw[k])o[k]=ENC[k].from(raw[k],k==='la'||k==='lo'?v=>Math.round(v*1e7):k==='tp'?v=>isFinite(v)?Math.round(v):-128:k==='t'||k==='e'?undefined:v=>Math.min(k==='p'?65535:255,Math.max(0,Math.round(v))));return o};
+const enc=raw=>{const o={osm:raw.osm,...(raw.src?{src:raw.src}:{})};for(const k in ENC)if(raw[k])o[k]=ENC[k].from(raw[k],k==='la'||k==='lo'?v=>Math.round(v*1e7):k==='tp'?v=>isFinite(v)?Math.round(v):-128:k==='t'||k==='e'?undefined:v=>Math.min(k==='p'?65535:255,Math.max(0,Math.round(v))));return o};
 const dec=o=>({...o,la:Float64Array.from(o.la,v=>v/1e7),lo:Float64Array.from(o.lo,v=>v/1e7),...(o.tp?{tp:Float32Array.from(o.tp,v=>v===-128?NaN:v)}:{})});
 const wait={onblock:null};let con=null;
 const db=()=>con=con||new Promise((ok,no)=>{const r=indexedDB.open('ridgeline',2);r.onupgradeneeded=()=>{for(const s of['meta','data'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};r.onblocked=()=>wait.onblock&&wait.onblock();r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();con=null};r.result.onclose=()=>{con=null};ok(r.result)};r.onerror=()=>{con=null;no(r.error)}});
