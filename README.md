@@ -8,7 +8,7 @@ Open a GPX, TCX or FIT file, or connect Garmin, and Ridgeline finds the runs, li
 
 Open the site in Safari, tap Share, then Add to Home Screen. It runs full screen and works offline for rides whose area you have already viewed. The installed app keeps its own ride list, separate from Safari.
 
-The layout follows the window rather than the device: a side rail and slim player on a small or landscape window, such as a closed iPhone Duo, and the run list beside the mountain on a wide one, such as an open iPhone Duo.
+The layout follows the window rather than the device. In a wide window, such as an open iPhone Duo or an iPad, the ride list, the details and the settings share one panel on the left, and the map with its player stays in use next to it; the button in the panel's corner puts it away for a full map. In a tall, narrower window, such as an open iPhone Duo in portrait, the panel sits below the map. A partly folded iPhone Duo splits at the fold. Small windows show one thing at a time. The map controls stay on the right everywhere; on an open iPhone Duo they continue the side strip under the clock when the app runs from the Home Screen.
 
 ## Cameras
 
