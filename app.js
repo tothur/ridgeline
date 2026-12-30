@@ -511,7 +511,7 @@ function motion(now,ms){const v=A.vp,o=pc2;if(!v)return;const pr=(m,p)=>{const w
  const p=at(R,S.w),d=Math.hypot(cam[0]-tgt[0],cam[1]-tgt[1],cam[2]-tgt[2]),me=[p.x,ground(p.x,p.z),p.z],dot=pr(v,me);if(o.dot&&dot)s=Math.max(s,Math.hypot(dot[0]-o.dot[0],dot[1]-o.dot[1]));o.dot=dot;
  // fixed places around the middle and half way to the camera
  o.P=[[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].map(a=>[tgt[0]+a[0]*d,tgt[2]+a[1]*d]).concat([[mix(cam[0],tgt[0],.45),mix(cam[2],tgt[2],.45)]]).map(a=>{const q=[a[0],ground(a[0],a[1]),a[1]];return{p:q,s:pr(v,q)}});
- const speed=s/Math.max(ms,1);if(speed>.045||d<600||now<uiUntil||Wx.fall&&d<6000&&S.modeT===0||Me.on||document.body.classList.contains('lding'))o.slow=0;else if(speed<.034)o.slow+=ms;o.gap=o.slow>600?33.4:16.7;o.speed=speed}
+ const raw=s/Math.max(ms,1),speed=o.speed=raw>.12?raw:mix(o.speed||0,raw,.12);if(speed>.045||d<600||now<uiUntil||Wx.fall&&d<6000&&S.modeT===0||Me.on||document.body.classList.contains('lding'))o.slow=0;else if(speed<.034)o.slow+=ms;o.gap=o.slow>600?33.4:16.7}
 function loop(now){if(!self.__hold)requestAnimationFrame(loop);if(busy&&!flow||!R||Se.on){last=now;return}
  if(!S.play&&!pts.size&&now>awake&&still>4){last=now;return}
  const gap=pts.size||now<uiUntil?0:pc2.gap;if(now-last<gap-4)return;const ms=now-last;last=now;draw(now,Math.min(ms/1000,.05));motion(now,ms);frames++;still=Math.hypot(cam[0]-pc[0],cam[1]-pc[1],cam[2]-pc[2])<.05?still+1:0;pc=[...cam];tune(gap>20?ms/2:ms,now)}
