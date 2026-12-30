@@ -70,17 +70,29 @@ function process(raw,box){
  for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<WN&&!brk[l]&&dist[i]-dist[l]<45)l--;while(r<n-1&&r-i<WN&&!brk[r+1]&&dist[r]-dist[i]<45)r++;const s=dist[r]-dist[l],dh=e[r]-e[l];q[i]=s>14?clamp(dh/s,-1,1):0;vr[i]=t[r]>t[l]?dh/(t[r]-t[l]):0}
  const gr=gauss(q,2.5,brk);
  let drop=0;for(let i=1;i<n;i++)drop+=Math.max(0,-(e[i]-e[i-1]));const snow=known==='snow'||known==='ski'||(!known&&!foot&&drop>1500&&vs.some(s=>s>12));
+ // Standing: under 5 km/h for at least five seconds, or a hole in the recording. A list of [from, to] within i0..i1
+ // With a point every few seconds smoothing would smear a stop over half a minute, so there the plain step from point to point counts
+ const rare=step>2.5,sv=rare?vs.map((v,i)=>i&&!brk[i]?Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1])/Math.max(.5,t[i]-t[i-1]):0):vs;
+ const stands=(i0,i1)=>{const o=[];let a=-1;for(let i=i0+(rare?1:0);i<=i1+1;i++){if(i<=i1&&(sv[i]<1.4||brk[i])){if(a<0)a=(rare||brk[i])&&i>i0?i-1:i}else if(a>=0){const b=Math.min(rare?i-1:i,i1);if(t[b]-t[a]>=5)o.push([a,b]);a=-1}}return o};
+ // A run lasts from the moment the board really goes downhill to the stop at the bottom. The way from the lift to the top of the run,
+ // buckling up, the queue and the pull of the next lift belong to neither: short, slow or flat stretches at both ends are cut off
+ const trim=(f,g)=>{const S=stands(f,g),P=[];let a=f;for(const[x,y]of S){if(x>a)P.push([a,x]);a=y}if(g>a)P.push([a,g]);const ride=([x,y])=>{const d=dist[y]-dist[x];let m=0;for(let i=x;i<=y;i++)m=Math.max(m,vs[i]);return m>3.3&&!(d<80&&(e[x]-e[y]<4||m<4))};let i=0,j=P.length-1;while(i<=j&&!ride(P[i]))i++;while(j>=i&&!ride(P[j]))j--;if(i>j)return[f,g];if(rare)return P[j][1]-P[i][0]>2?[P[i][0],P[j][1]]:[f,g];
+  let[u]=P[i],[,w]=P[j];const top=u;let k=u;while(k<w&&vs[k]<2.5)k++;while(k>top&&vs[k-1]<vs[k]&&vs[k-1]>.8)k--;u=k;
+  // after the last real glide, creeping towards the lift does not count either
+  let q=w;while(q>u&&vs[q]<2.2)q--;while(q<w&&vs[q]>=1.4)q++;return q-u>4?[u,q]:[f,g]};
  // turning points of the altitude curve
  const sport=known||(foot?'foot':snow?'snow':'bike');let hi0=-1e9,lo0_=1e9;if(sport==='moto')for(let i=0;i<n;i++){hi0=Math.max(hi0,e[i]);lo0_=Math.min(lo0_,e[i])}
  const TH=snow?30:sport==='moto'?clamp((hi0-lo0_)*.12,40,150):32,s=new Int16Array(n),segs=[],put=(k,i0,i1)=>{if(i1<=i0)return;const l=segs[segs.length-1];if(l&&l.k===k&&k==='I')l.i1=i1;else segs.push({k,i0,i1})};
  const split=(A,B)=>{const piv=[A];let dir=0,hi=A,lo=A;for(let i=A+1;i<=B;i++){if(e[i]>e[hi])hi=i;if(e[i]<e[lo])lo=i;if(dir>=0&&e[hi]-e[i]>TH){if(dir>0||hi>A)piv.push(hi);dir=-1;lo=i}else if(dir<=0&&e[i]-e[lo]>TH){if(dir<0||lo>A)piv.push(lo);dir=1;hi=i}}piv.push(B);
  for(let p=1;p<piv.length;p++){const i0=piv[p-1],i1=piv[p];if(i1-i0<2)continue;const dh=e[i1]-e[i0];
-  if(snow){const up=dh>TH*.8,dn=dh<-TH*.8;if(!up&&!dn){put('I',i0,i1);continue}let f=i0,g=i1;if(up){while(f<g&&vr[f]<.25)f++;while(g>f&&vr[g]<.25)g--}else{while(f<g&&vs[f]<1.8)f++;while(g>f&&vs[g]<1.8)g--}put('I',i0,f);put(up?'L':'R',f,g);put('I',g,i1)}
+  if(snow){const up=dh>TH*.8,dn=dh<-TH*.8;if(!up&&!dn){put('I',i0,i1);continue}let f=i0,g=i1;if(up){while(f<g&&vr[f]<.25)f++;while(g>f&&vr[g]<.25)g--}else{while(f<g&&vs[f]<1.8)f++;while(g>f&&vs[g]<1.8)g--;[f,g]=trim(f,g)}put('I',i0,f);put(up?'L':'R',f,g);put('I',g,i1)}
   else put(dh>TH*.8?'C':dh<-TH*.8?'D':'F',i0,i1)}};
  // a cable car on the way splits a hike in two
  if(lift){let a=0;for(let i=0;i<n;i++)if(lift[i]&&!(i&&lift[i-1])){let j=i;while(j<n-1&&lift[j+1])j++;if(i-a>2)split(a,i);put('L',i,j);a=i=j}if(n-1-a>2)split(a,n-1)}else split(0,n-1);
  segs.forEach((g,j)=>{for(let i=g.i0+(j?1:0);i<=g.i1;i++)s[i]=j});segs.forEach((g,j)=>{g.i0=-1;for(let i=0;i<n;i++)if(s[i]===j){if(g.i0<0)g.i0=i;g.i1=i}});
- for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1]}
+ for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1];
+  // average speed: way over time from start to stop, without standing on the way
+  if(g.k==='R'||sport==='skate'&&g.k==='D'){let r=0,c=0;for(const[a,b]of stands(g.i0,g.i1)){r+=t[b]-t[a];c+=dist[b]-dist[a]}g.rest=r;g.ride=Math.max(1,g.t1-g.t0-r);g.av=(g.d-c)/g.ride*3.6}}
  // climbed metres with a 3 m threshold so sensor noise does not count
  let up=0,down=0,ref=e[0],mv_=0;for(let i=1;i<n;i++){if(lift&&lift[i]){ref=e[i];continue}if(e[i]>ref+3){up+=e[i]-ref;ref=e[i]}else if(e[i]<ref-3){down+=ref-e[i];ref=e[i]}if(vs[i]>(foot?MV:.8)&&!brk[i])mv_+=t[i]-t[i-1]}
  return{n,t,x,z,e,h,dist,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,sport,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}

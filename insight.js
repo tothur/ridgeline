@@ -1,6 +1,6 @@
 // Ridgeline insight: the best moments of a ride, how hard it was, and how a whole season adds up. Runs on this device only.
 const Insight = (() => {
-  const VER = 4, clamp = (x, a, b) => x < a ? a : x > b ? b : x, sum = a => a.reduce((x, y) => x + y, 0), r0 = Math.round;
+  const VER = 5, clamp = (x, a, b) => x < a ? a : x > b ? b : x, sum = a => a.reduce((x, y) => x + y, 0), r0 = Math.round;
   const dur = s => { s = r0(s); const h = s / 3600 | 0, m = (s / 60 | 0) % 60; return h ? $t('{t} h', { t: `${h}:${String(m).padStart(2, '0')}` }) : $t('{t} min', { t: m >= 10 ? m : `${m}:${String(s % 60).padStart(2, '0')}` }); };
   const km = m => m >= 9950 ? r0(m / 1000) + ' km' : $n(m / 1000, 1) + ' km';
 
@@ -64,8 +64,9 @@ const Insight = (() => {
     const top = T.e.reduce((m, v, i) => v > T.e[m] ? i : m, 0), max = (l, f) => l.reduce((m, g) => !m || f(g) > f(m) ? g : m, null);
     if (T.snow) { const R = T.segs.filter(g => g.k === 'R' && g.dn > 40 && g.d > 200);
       if (R.length) { const v = max(R, g => g.dn), l = max(R, g => g.d); add('drop', $t(v === l ? 'Longest run' : 'Biggest drop'), r0(v.dn) + ' m', `${v.n}, ${km(v.d)}`, v.i0, v.i1, 'drn', T.t[v.i0] + (T.t[v.i1] - T.t[v.i0]) * .35); if (l !== v) add('long', $t('Longest run'), km(l.d), $t('{n}, {d} m down', { n: l.n, d: r0(l.dn) }), l.i0, l.i1, 'drn', T.t[l.i0] + (T.t[l.i1] - T.t[l.i0]) * .5);
+        const q = R.length > 2 && max(R.filter(g => g.dn > 100 && g.d > 600), g => g.av); if (q) add('avg', $t('Fastest run'), $n(q.av, 1) + ' km/h', $t('{n}, average over {d}', { n: q.n, d: km(q.d) }), q.i0, q.i1, 'cls', T.t[q.i0] + (T.t[q.i1] - T.t[q.i0]) * .42);
         const st = best(T, 'dist', 120, (i, j) => (T.e[i] - T.e[j]) / (T.dist[j] - T.dist[i]), run); if (st && st.s > .2) add('steep', $t('Steepest pitch'), r0(Math.atan(st.s) * 57.296) + '°', $t('average over {d} m', { d: 120 }), st.i, st.j, 'cls');
-        const laps = R.filter(g => g.lap?.length > 2), f = laps.length && laps.map(g => g.lap.reduce((a, b) => b.t1 - b.t0 < a.t1 - a.t0 ? b : a)).sort((a, b) => b.lap.length - a.lap.length)[0]; if (f) add('lap', $t('Fastest lap'), dur(f.t1 - f.t0), $t('{n}, best of {c}', { n: f.n, c: f.lap.length }), f.i0, f.i1, 'cls', f.t0 + (f.t1 - f.t0) * .4);
+        const laps = R.filter(g => g.lap?.length > 2), f = laps.length && laps.map(g => g.lap.reduce((a, b) => b.ride < a.ride ? b : a)).sort((a, b) => b.lap.length - a.lap.length)[0]; if (f) add('lap', $t('Fastest lap'), dur(f.ride), $t('{n}, best of {c}', { n: f.n, c: f.lap.length }), f.i0, f.i1, 'cls', f.t0 + (f.t1 - f.t0) * .4);
         const tw = max(R.filter(g => g.turns > 9 && g.move > 40), g => g.turns / g.move); if (tw) add('turns', $t('Most turns'), $t('{n} turns', { n: tw.turns }), $t('{n}, {c} a minute', { n: tw.n, c: r0(tw.turns / tw.move * 60) }), tw.i0, tw.i1, 'cls', T.t[tw.i0] + (T.t[tw.i1] - T.t[tw.i0]) * .5); } }
     else { const C = T.segs.filter(g => g.k === 'C' && g.up > 60), D = T.segs.filter(g => g.k === 'D' && g.d > 1200 && g.move > 60), c = max(C, g => g.up); if (c && !skate) add('climb', $t('Biggest climb'), '+' + r0(c.up) + ' m', $t('{n}, {p}% over {d}', { n: c.n, p: $n(c.up / c.d * 100, 1), d: km(c.d) }), c.i0, c.i1, 'drn', T.t[c.i0] + (T.t[c.i1] - T.t[c.i0]) * .8);
       const RL = T.foot ? 100 : 250, st = best(T, 'dist', RL, (i, j) => (T.e[j] - T.e[i]) / (T.dist[j] - T.dist[i]), (i, j) => G[i] === G[j]); if (st && st.s > (T.foot ? .10 : .045) && !moto && !skate) add('steep', $t(T.foot ? 'Steepest climb' : 'Steepest ramp'), r0(st.s * 100) + '%', $t('average over {d} m', { d: RL }), st.i, st.j, 'cls');
@@ -86,7 +87,7 @@ const Insight = (() => {
   /* ---------- seasons ---------- */
   // what is kept of each ride for the season: numbers, records and a thin outline of the track
   // each run or climb with its ends, so the same one can be found again on another day
-  const parts = (T, raw) => { const at = i => [+raw.la[i].toFixed(5), +raw.lo[i].toFixed(5)], down = T.snow || T.sport === 'skate'; return T.segs.filter(g => T.snow ? g.k === 'R' : g.k === (down ? 'D' : 'C') && (down ? g.dn : g.up) > 25).slice(0, 80).map(g => ({ n: g.n, no: g.no || '', dn: r0(down ? g.dn : g.up), d: r0(g.d), v: +(g.v || 0).toFixed(1), s: r0(g.t1 - g.t0), q: g.turns || 0, t: r0(g.t0), i: [g.i0, g.i1], a: at(g.i0), b: at(g.i1) })); };
+  const parts = (T, raw) => { const at = i => [+raw.la[i].toFixed(5), +raw.lo[i].toFixed(5)], down = T.snow || T.sport === 'skate'; return T.segs.filter(g => T.snow ? g.k === 'R' : g.k === (down ? 'D' : 'C') && (down ? g.dn : g.up) > 25).slice(0, 80).map(g => ({ n: g.n, no: g.no || '', dn: r0(down ? g.dn : g.up), d: r0(g.d), v: +(g.v || 0).toFixed(1), s: r0(g.ride || g.t1 - g.t0), ...(g.av ? { av: +g.av.toFixed(1) } : {}), ...(g.rest >= 5 ? { r: r0(g.rest) } : {}), q: g.turns || 0, t: r0(g.t0), i: [g.i0, g.i1], a: at(g.i0), b: at(g.i1) })); };
   // the outline of the day's heights in 56 steps, for the season picture
   const ridge = T => { const N = 56, o = [], L = T.dist[T.n - 1] || 1; for (let j = 0, i = 0; j < N; j++) { while (i < T.n - 1 && T.dist[i] < L * j / (N - 1)) i++; o.push(r0(T.e[i])); } return o; };
   function digest(T, raw, A) {
