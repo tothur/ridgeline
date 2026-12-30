@@ -47,6 +47,10 @@ Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGI
 
 ## Logbook and comparing
 
+**Your rides** can be filtered by sport; snow days are listed by winter, everything else by month.
+
+**Season overview** shows how the season grows day by day against earlier ones, every day out with its runs, a calendar, averages, how fast or far you went, the runs and climbs you came back to, records and places.
+
 **Logbook** (under Your rides) keeps every sport on its own: snow days by winter, everything else by year, each with its totals and a 3D picture of every ride. Pictures are taken on the device while a ride is open, or for all rides in one go, and are kept only there.
 
 Under Sections, runs and climbs can be sorted, and **Compare two** lays two of them over each other: speed along the way, time gap and numbers. The same run is also found on other days.
