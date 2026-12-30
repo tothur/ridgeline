@@ -11,7 +11,7 @@ const Garmin = (() => {
     if (r.ok) return r; if (r.status === 401) session = ''; throw Error((await r.json().catch(() => ({}))).error || 'The relay answered with an error.');
   }
   // fetched ahead of the tap, because Safari wants Face ID to follow the tap directly
-  const prepare = (base = url()) => { if (base && !(ready && ready.base === base && Date.now() - ready.at < 120000)) ready = { base, at: Date.now(), p: call('/challenge', {}, base).then(r => r.json()).then(j => te.encode(j.challenge)) }; ready?.p.catch(() => { ready = null; }); return ready?.p; };
+  const prepare = (base = url()) => { if (base && !(ready && ready.base === base && Date.now() - ready.at < 110000)) ready = { base, at: Date.now(), p: call('/challenge', {}, base).then(r => r.json()).then(j => te.encode(j.challenge)) }; ready?.p.catch(() => { ready = null; }); return ready?.p; };
   const spend = async base => { const c = await prepare(base); ready = null; return c; };
   const keep = async (r, k = 's') => { session = (await r.json()).session; kind = k; until = Date.now() + 19 * 60000; };
   // the device's own key for automatic import: made here, not exportable, kept in the browser's key storage
@@ -60,7 +60,7 @@ const Garmin = (() => {
     file: async id => (await call(`/activities/${id}/file`)).arrayBuffer(),
     // with Face ID in any case, for steps that cannot be undone
     async face() { if (session && kind !== 's') session = ''; await this.unlock(true); },
-    async vault(path, body) { let r; const go = () => fetch(url() + '/sync' + path, { method: body === undefined ? 'GET' : 'POST', headers: { Authorization: 'Bearer ' + session, ...(body ? { 'Content-Type': 'application/octet-stream' } : {}) }, ...(body ? { body } : {}) }); await this.unlock(); try { r = await go(); if (r.status === 401) { session = ''; await this.unlock(); r = await go(); } } catch (e) { throw e instanceof TypeError ? Error('The relay did not answer. Check its address and your connection.') : e; }
+    async vault(path, body) { let r; const go = () => fetch(url() + '/sync' + path, { signal: late(150000)[0], method: body === undefined ? 'GET' : 'POST', headers: { Authorization: 'Bearer ' + session, ...(body ? { 'Content-Type': 'application/octet-stream' } : {}) }, ...(body ? { body } : {}) }); await this.unlock(); try { r = await go(); if (r.status === 401) { session = ''; await this.unlock(); r = await go(); } } catch (e) { throw e instanceof TypeError || e.name === 'AbortError' ? Error('The relay did not answer. Check its address and your connection.') : e; }
       if (r.ok || r.status === 409) return r; const m = (await r.json().catch(() => ({}))).error; throw Error(m === 'Not found.' ? 'Your relay needs its latest version for sync.' : m || 'The relay answered with an error.'); },
     async forget() { this.synced = false; await this.autoOff(); session = ''; try { localStorage.removeItem(KEY); } catch {} }
   };
