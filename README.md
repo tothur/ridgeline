@@ -20,7 +20,7 @@ Orbit shows the whole ride; pinch or double-tap and it comes down to the rider, 
 - **Analysis** shows heart rate zones, power, best efforts, cadence and climbing speed, and turns on snow. Zones come from the Garmin file when it has them, else from a maximum you set. Turns are read from the GPS track, so quick ones are often missed.
 - **Eight sports**, each with its own figure, movement, numbers, highlights and season page: bike, motorcycle, e-scooter, longboard, running, hiking, snowboard and ski. The sport comes from the file and can be corrected under Ride details, because watches save many rides as "Other".
 - **Motorcycle tours** count bends, find the twistiest three kilometres and estimate the lean from speed and bend. **Runs** show pace, kilometre splits and the best 1, 5 and 10 km. **Longboard** days treat the drive back up as a break.
-- **Hikes** show metres up and down, steps, breaks and the fastest kilometre. A cable car or chairlift taken on the way is recognised from the height change and left out of the distance and climbing. Files marked as hike, walk, mountaineering or snowshoeing count as on foot; a file without a sport does if it moves at walking pace.
+- **Hikes** show metres up and down, steps, breaks and the fastest kilometre. A cable car or chairlift taken on the way is recognised from the height change and left out of the distance and climbing. Files marked as hike, walk, mountaineering or snowshoeing count as hiking; a file without a sport does if it moves at walking pace.
 - **Season** adds up all rides on the device, with records and places. A place opens as one 3D map with all its rides. Rides of the last year can be fetched from Garmin in one go.
 
 All of this is computed in the browser. Tracks are read from storage one at a time.
@@ -39,7 +39,7 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 **Terrain shading** (under Settings, on rides too) colours steepness from 30°, the direction a slope faces, flat spots or extreme ground, and adds contour lines. It is worked out from the terrain model on the graphics chip. The model smooths out short steep pitches and knows nothing about snow, so it is no basis for avalanche decisions.
 
-**Plan a route** by tapping points. Between them the route follows paths (on foot, bike), pistes and lifts, or a straight line. Drag a point to move it, tap the line to add one in between. Length, height, time and gradient update as you go; times are estimates. A saved plan sits among the rides, can be flown, filmed, edited, synced and exported as GPX, and stays out of the season and the heatmap. A GPX route without times opens as a plan.
+**Plan a route** by tapping points. Between them the route follows paths (hiking, bike), pistes and lifts, or a straight line. Drag a point to move it, tap the line to add one in between. Length, height, time and gradient update as you go; times are estimates. A saved plan sits among the rides, can be flown, filmed, edited, synced and exported as GPX, and stays out of the season and the heatmap. A GPX route without times opens as a plan.
 
 Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGIS OSRM server as a reserve), which receives only the tapped points. Pistes and lifts are joined up on the device. Places are looked up with [Nominatim](https://nominatim.org), heights of single points with Open-Meteo.
 
