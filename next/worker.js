@@ -1,6 +1,6 @@
 // Background builder: decodes terrain, and turns one map square at a time into houses, trees and a ground map.
 // One copy of this script decodes terrain for everybody, the others build map squares side by side and ask it for heights.
-importScripts('geo.js?v=1798635351');
+importScripts('geo.js?v=1798635436');
 let W = null; const dem = new Map(), vec = new Map(), CZ = 15;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t;
 const cv = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
@@ -93,8 +93,9 @@ function fillCuts(H, L, lines, near, walk) {
 // which way a run goes down: as drawn on the map, unless the ground clearly rises that way
 function downhill(r, i, H0, L, X0, Z0) { const n = r.p.length / 2, q = j => { const x = r.p[j * 2] - X0, z = r.p[j * 2 + 1] - Z0; return x > -95 && z > -95 && x < L + 95 && z < L + 95 ? H0(x / L, z / L) : null; }; for (let k = 22; k > 3; k -= 6) { const a = q(Math.max(0, i - k)), b = q(Math.min(n - 1, i + k)); if (a != null && b != null) return b - a > 2.5 ? -1 : 1; } return 1; }
 // signs: a board where a run begins, then a round one with the number every three hundred metres, on the right for whoever comes down
-function signs(pis, H0, H, L, X0, Z0) { const o = []; for (const { r, hw, n } of pis.lines) { if (r.g == null) continue; const put = (i, kind, only) => { if (i < 1 || i > n - 2 || hw[i] !== hw[i]) return; const x = r.p[i * 2] - X0, z = r.p[i * 2 + 1] - Z0; if (x < -30 || z < -30 || x > L + 30 || z > L + 30) return; const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3), dx = r.p[b * 2] - r.p[a * 2], dz = r.p[b * 2 + 1] - r.p[a * 2 + 1], q = Math.hypot(dx, dz) || 1, s = downhill(r, i, H0, L, X0, Z0); if (only && s !== only) return; const tx = dx / q * s, tz = dz / q * s, X = x - tz * (hw[i] + 1.6), Z = z + tx * (hw[i] + 1.6); if (X < 0 || Z < 0 || X >= L || Z >= L || pis.dist[(Z / L * FN | 0) * (FN + 1) + (X / L * FN | 0)] > 1.2) return; o.push(X, H(X / L, Z / L), Z, tx, tz, r.g, kind); };
-    put(4, 0, 1); put(n - 5, 0, -1); if (r.no) for (let i = 45; i < n - 20; i += 75) put(i, 1, 0); } return new Float32Array(o); }
+function signs(pis, H0, H, L, X0, Z0) { const o = []; for (const { r, hw, n } of pis.lines) { if (r.g == null) continue; const put = (i, kind, only) => { if (i < 1 || i > n - 2 || hw[i] !== hw[i]) return; const x = r.p[i * 2] - X0, z = r.p[i * 2 + 1] - Z0; if (x < -30 || z < -30 || x > L + 30 || z > L + 30) return; const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3), dx = r.p[b * 2] - r.p[a * 2], dz = r.p[b * 2 + 1] - r.p[a * 2 + 1], q = Math.hypot(dx, dz) || 1, s = downhill(r, i, H0, L, X0, Z0); if (only && s !== only) return; const tx = dx / q * s, tz = dz / q * s, X = x - tz * (hw[i] + 1.6), Z = z + tx * (hw[i] + 1.6); if (X < 0 || Z < 0 || X >= L || Z >= L || pis.dist[(Z / L * FN | 0) * (FN + 1) + (X / L * FN | 0)] > 1.2) return; o.push(X, H(X / L, Z / L), Z, tx, tz, r.g, kind); return true; };
+    for (let i = 4; i < Math.min(n * .4, 64) && !put(i, 0, 1); i += 5); for (let i = 4; i < Math.min(n * .4, 64) && !put(n - 1 - i, 0, -1); i += 5); // at a junction the edge is further down 
+    if (r.no) for (let i = 45; i < n - 20; i += 75) put(i, 1, 0); } return new Float32Array(o); }
 const FALL = { n: 18, e: 18, i: 16, a: 13, '-': 15 };
 function pisteRuns() {
   if (W.runs) return W.runs; const out = [];
