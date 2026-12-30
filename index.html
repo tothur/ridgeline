@@ -195,7 +195,7 @@ mark{background:var(--tint);color:var(--ont);border-radius:9px;padding:1px 7px;f
 #gautos{font-size:13px;margin:0 0 10px}
 #bn{position:fixed;z-index:13;left:calc(50% + var(--pane)/2);top:calc(10px + var(--st));transform:translate(-50%,-140%);visibility:hidden;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px - var(--sl) - var(--sr));min-height:56px;padding:6px 6px 6px 20px;border-radius:30px;background:light-dark(#ffffffeb,#2b1c36ee);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 10px 36px #1a0f224d;font-weight:600;line-height:1.25;transition:transform .5s cubic-bezier(.3,1.2,.45,1),visibility 0s .5s}#bn.on{transform:translate(-50%,0);visibility:visible;transition:transform .5s cubic-bezier(.3,1.2,.45,1),visibility 0s}#bng{flex:none;min-height:44px;padding:0 18px;border-radius:22px;background:var(--tint);color:var(--ont);font-weight:650}
 .lg{display:flex;gap:4px;font-size:13px}.lg[hidden]{display:none}.lg span{flex:1;text-align:center;border-top:8px solid var(--c);padding-top:3px;white-space:nowrap}#leg{margin-top:12px}
-#lgd{position:fixed;z-index:2;left:calc(22px + var(--sl) + var(--pane));top:calc(82px + var(--st));gap:12px;color:#fff;font-weight:600;text-shadow:0 0 3px #1a0f22,0 1px 8px #1a0f22;pointer-events:none}#lgd span{flex:none;border:0;display:flex;align-items:center;gap:6px;padding:0}#lgd span::before{content:"";flex:none;width:14px;height:14px;border-radius:5px;background:var(--c);box-shadow:0 0 0 1.5px #fff}body:not(.area) #lgd,.empty #lgd{display:none}
+#lgd{position:fixed;z-index:2;left:calc(22px + var(--sl) + var(--pane));top:calc(82px + var(--st));gap:12px;color:#fff;font-weight:600;text-shadow:0 0 3px #1a0f22,0 1px 8px #1a0f22;pointer-events:none}#lgd span{flex:none;border:0;display:flex;align-items:center;gap:6px;padding:0}#lgd span::before{content:"";flex:none;width:14px;height:14px;border-radius:5px;background:var(--c);box-shadow:0 0 0 1.5px #fff}body:not(.area) #lgd,.empty #lgd{display:none}.xpl #dock{display:none}.xpl :is(#hud,#pins){opacity:0;pointer-events:none}
 #wps{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}.wp{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:17px;background:#fff;color:#24152d;font-size:14px;font-weight:700;box-shadow:0 2px 10px #1a0f2280,0 0 0 2.5px #24152d inset;pointer-events:auto;touch-action:none}.wp::after{content:"";position:absolute;inset:-6px;border-radius:50%}.wp.a{background:#0b7285;color:#fff;box-shadow:0 2px 10px #1a0f2280,0 0 0 2.5px #fff inset}.wp.z{background:var(--tint);color:var(--ont);box-shadow:0 2px 10px #1a0f2280,0 0 0 2.5px #fff inset}.wp[aria-pressed=true]{outline:4px solid #ffffffb0}
 #spot{position:fixed;left:0;top:0;z-index:2;pointer-events:none;background:#1f1229e6;color:#fff;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 13px;border-radius:14px;white-space:nowrap}#spot[hidden]{display:none}#spot::after{content:"";position:absolute;left:var(--t,50%);bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:#1f1229e6;border-bottom:0}
 :is(#plan,#edit){display:none;left:calc(12px + var(--sl) + var(--pane));right:calc(12px + var(--sr));bottom:calc(var(--bot) + var(--up));max-width:560px;margin-inline:auto;padding:12px 14px 14px;flex-direction:column;gap:10px}.area.plan #plan{display:flex}.area.plan #abar{display:none}.area.sh:not(.pane) #plan{visibility:hidden}.plan.area .sheet{z-index:6}
@@ -357,28 +357,28 @@ mark{background:var(--tint);color:var(--ont);border-radius:9px;padding:1px 7px;f
 <div id="fwork" hidden><canvas id="fcv" width="2" height="2" aria-hidden="true"></canvas><div id="fbar0"><div id="fbar"></div></div><p id="fmsg" role="status"></p><p class="soft">Keep Ridgeline open until it is done.</p><div class="acts"><button id="fcx">Cancel</button></div></div>
 <div id="fdone" hidden><video id="fvid" playsinline loop muted controls></video><p id="finf" class="soft"></p><div class="acts"><button id="fshare" class="on">Share or save</button><a id="fsave" href="#">Download</a><button id="fbk">Done</button></div></div>
 <div id="ffail" hidden><h2>The video did not work out</h2><p id="ferr"></p><div class="acts"><button id="fok">Close</button></div></div></div>
-<script src="i18n.js?v=49"></script>
-<script src="geo.js?v=49"></script>
-<script src="core.js?v=49"></script>
-<script src="garmin.js?v=49"></script>
-<script src="figure.js?v=49"></script>
-<script src="lifts.js?v=49"></script>
-<script src="sights.js?v=49"></script>
-<script src="kitz.js?v=49"></script>
-<script src="swiss.js?v=49"></script>
-<script src="jungfrau.js?v=49"></script>
-<script src="insight.js?v=49"></script>
-<script src="weather.js?v=49"></script>
-<script src="world.js?v=49"></script>
-<script src="backup.js?v=49"></script>
-<script src="plan.js?v=49"></script>
-<script src="photos.js?v=49"></script>
-<script src="film.js?v=49"></script>
-<script src="snow.js?v=49"></script>
-<script src="card.js?v=49"></script>
-<script src="segs.js?v=49"></script>
-<script src="live.js?v=49"></script>
-<script src="edit.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="i18n.js?v=50"></script>
+<script src="geo.js?v=50"></script>
+<script src="core.js?v=50"></script>
+<script src="garmin.js?v=50"></script>
+<script src="figure.js?v=50"></script>
+<script src="lifts.js?v=50"></script>
+<script src="sights.js?v=50"></script>
+<script src="kitz.js?v=50"></script>
+<script src="swiss.js?v=50"></script>
+<script src="jungfrau.js?v=50"></script>
+<script src="insight.js?v=50"></script>
+<script src="weather.js?v=50"></script>
+<script src="world.js?v=50"></script>
+<script src="backup.js?v=50"></script>
+<script src="plan.js?v=50"></script>
+<script src="photos.js?v=50"></script>
+<script src="film.js?v=50"></script>
+<script src="snow.js?v=50"></script>
+<script src="card.js?v=50"></script>
+<script src="segs.js?v=50"></script>
+<script src="live.js?v=50"></script>
+<script src="edit.js?v=50"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>
