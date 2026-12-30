@@ -45,6 +45,14 @@ Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGI
 
 **Conditions** (the snowflake in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
 
+## Where I am
+
+The arrow button shows your position on the 3D map, with the name and number of the run or lift under you, height, speed and, with a planned route, the way still to go. Tap it again to turn the map the way you face. Nothing of it is stored: no ride, no place. The area is opened around a point rounded to about a kilometre, so map and weather servers do not see the exact spot. It works while the app is open.
+
+## Segments
+
+**Segments** (under Your rides or Sections) are stretches to time yourself on: a climb, a run, any piece cut from a ride. `segs.js` finds them in every ride by following the track point by point within 40 metres, so direction and detours count. Each one shows the best time, every attempt and how the latest compares, and any attempt can be put next to the best. Segments are part of the backup file and of sync.
+
 ## Your rides and seasons
 
 **Your rides** opens from the name of the ride at the top. It shows a small 3D picture of every ride and can be filtered by sport. Each season stands in the list as a card with its totals: snow days by winter, everything else by year.
@@ -106,6 +114,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the riders, runner, hiker, bike, motorcycle, scooter and boards; `node tools/build-models.js` rebuilds the packed models
 - `i18n.js`: languages
+- `segs.js`: cutting a segment and finding it in other rides
 - `plan.js`: place search, path finding over pistes and lifts, height and time of a route, GPX
 - `insight.js`: highlights, zones, power, turns and season totals
 - `weather.js`: weather history of the ride
@@ -121,7 +130,7 @@ If map tiles cannot be reached, the terrain is rebuilt from the altitude recorde
 
 In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` takes them off in flat, built-up areas, so streets are level. Everywhere, the ground under a road is levelled from kerb to kerb with small banks either side, and in winter narrow stream beds that cross a piste are filled with snow; beds that run along a piste stay. Paved roads are drawn from the map's own lines, not from the photo.
 
-Pistes are groomed: `groom` in `worker.js` takes the mapped lines and areas, evens out the ground under them, cuts runs that cross a steep face into the slope, and hands the ground shader the distance to the edge and the position across the run. The shader draws corduroy, machine lanes and the edge from that. Freeride routes and ungroomed runs stay wild.
+Pistes are groomed: `groom` in `worker.js` takes the mapped lines and areas, evens out the ground under them, cuts runs that cross a steep face into the slope, and hands the ground shader the distance to the edge and the position across the run. The shader draws corduroy, machine lanes and the edge from that. Freeride routes and ungroomed runs stay wild. Boards at the start of a run and round signs along it carry its number, name and difficulty from OpenStreetMap; from above the numbers float over the runs.
 
 ## Data credits
 
