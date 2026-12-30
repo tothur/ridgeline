@@ -37,7 +37,7 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 **Explore a mountain** (under Your rides or on the welcome screen) opens any place in 3D without a ride: search for a peak, resort or town, type coordinates, or use your position, in today's landscape or in winter or summer. Drag to move, pinch to zoom and turn, two fingers up or down to tilt. Tap the ground for its height, steepness and direction.
 
-**Terrain shading** (under Map and light, on rides too) colours steepness from 30°, the direction a slope faces, flat spots or extreme ground, and adds contour lines. It is worked out from the terrain model on the graphics chip. The model smooths out short steep pitches and knows nothing about snow, so it is no basis for avalanche decisions.
+**Terrain shading** (under Settings, on rides too) colours steepness from 30°, the direction a slope faces, flat spots or extreme ground, and adds contour lines. It is worked out from the terrain model on the graphics chip. The model smooths out short steep pitches and knows nothing about snow, so it is no basis for avalanche decisions.
 
 **Plan a route** by tapping points. Between them the route follows paths (on foot, bike), pistes and lifts, or a straight line. Drag a point to move it, tap the line to add one in between. Length, height, time and gradient update as you go; times are estimates. A saved plan sits among the rides, can be flown, filmed, edited, synced and exported as GPX, and stays out of the season and the heatmap. A GPX route without times opens as a plan.
 
@@ -45,19 +45,19 @@ Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGI
 
 **Conditions** (the snowflake in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
 
-## Logbook and comparing
+## Your rides and seasons
 
-**Your rides** can be filtered by sport; snow days are listed by winter, everything else by month.
+**Your rides** opens from the name of the ride at the top. It shows a small 3D picture of every ride and can be filtered by sport. Each season stands in the list as a card with its totals: snow days by winter, everything else by year.
 
-**Season overview** shows how the season grows day by day against earlier ones, every day out with its runs, a calendar, averages, how fast or far you went, the runs and climbs you came back to, records and places.
+Tap a card for the **season overview**: how the season grows day by day against earlier ones, every day out with its runs, a calendar, averages, how fast or far you went, the runs and climbs you came back to, records, places and all its rides. The 3D pictures are taken on the device while a ride is open, or for all rides in one go, and are kept only there.
 
-**Logbook** (under Your rides) keeps every sport on its own: snow days by winter, everything else by year, each with its totals and a 3D picture of every ride. Pictures are taken on the device while a ride is open, or for all rides in one go, and are kept only there.
+**Settings** (the gear) holds the map and light options, language, backup and sync, Garmin import, and the notes on data, accuracy and map credits.
 
 Under Sections, runs and climbs can be sorted, and **Compare two** lays two of them over each other: speed along the way, time gap and numbers. The same run is also found on other days.
 
 ## Share cards
 
-**Share card** (under Ride details, or on a season in the logbook) makes a picture in 9:16, 4:5 or 1:1: the 3D scene, a poster, a contour map, your own photo, or a transparent sticker with only the line and the numbers. Drag to turn the view, choose the numbers, change the title. Seasons come as layered ridges, one per day, or as a grid of tracks. A card shows where you were, so mind routes that start at home.
+**Share card** (under Ride details, or on a season) makes a picture in 9:16, 4:5 or 1:1: the 3D scene, a poster, a contour map, your own photo, or a transparent sticker with only the line and the numbers. Drag to turn the view, choose the numbers, change the title. Seasons come as layered ridges, one per day, or as a grid of tracks. A card shows where you were, so mind routes that start at home.
 
 ## Heatmap
 
