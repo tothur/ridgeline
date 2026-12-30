@@ -1033,7 +1033,7 @@ function tapGround(sx,sy){const q=pick(sx,sy);if(!q)return;if(!Pl.on){Pl.spot={x
  Pl.add(q[0],q[1])}
 function wps(){if(Ed.on)Ed.pins();if(!R?.area?.explore){$('spot').hidden=true;return}const low=(rects.find(a=>a.e.id==='plan')?.r.top??VH+20)-14,pr=rects.find(a=>a.big)?.r;for(const p of Pl.wp)if(p.e){const s=spotAt(p.x,p.z,ground(p.x,p.z)+2),ok=Pl.on&&s&&s[0]>-20&&s[0]<VW+20&&s[1]>0&&s[1]<low&&!(pr&&s[0]>pr.left-14&&s[0]<pr.right+14&&s[1]>pr.top-14);p.e.style.visibility=ok?'visible':'hidden';if(ok)p.e.style.transform=`translate(${(s[0]-17).toFixed(1)}px,${(s[1]-17).toFixed(1)}px)`}
  const q=Pl.spot,s=q&&spotAt(q.x,q.z,ground(q.x,q.z)+1);$('spot').hidden=!s;if(s){const t=q.t||groundText(q.x,q.z);if($('spott').textContent!==t)$('spott').textContent=t;const w=$('spot').offsetWidth;$('spot').style.transform=`translate(${clamp(s[0]-w/2,8,VW-w-8).toFixed(1)}px,${(s[1]-48).toFixed(1)}px)`;$('spot').style.setProperty('--t',clamp(s[0]-clamp(s[0]-w/2,8,VW-w-8),14,w-14)+'px')}
- const far=Math.max(Math.abs(C.x),Math.abs(C.z))>A.EI*.34&&!Pl.on;if($('bmore').hidden===far){$('bmore').hidden=!far;$('bpln').hidden=far;rectAt=0;ui()}}
+ const far=Math.max(Math.abs(C.x),Math.abs(C.z))>A.EI*.34&&!Pl.on&&!!(R.area.live||Pl.wp.length);if($('bmore').hidden===far){$('bmore').hidden=!far;$('bpln').hidden=far;rectAt=0;ui()}}
 $('bpln').onclick=()=>Pl.open();$('bmore').onclick=()=>{const[la,lo]=DEG(R,C.x,C.z);explore({la,lo,n:R.area.name.replace(/ \+$/,'')+' +'})};
 $('pmode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){Pl.mode=b.dataset.m;Pl.ui()}};
 $('pund').onclick=()=>Pl.undo();$('pdel').onclick=()=>{if(Pl.sel>=0)Pl.drop(Pl.sel)};$('prnd').onclick=()=>Pl.add(Pl.wp[0].x,Pl.wp[0].z);
