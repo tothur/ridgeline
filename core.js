@@ -89,6 +89,8 @@ function process(raw,box){
   else put(dh>TH*.8?'C':dh<-TH*.8?'D':'F',i0,i1)}};
  // a cable car on the way splits a hike in two
  if(lift){let a=0;for(let i=0;i<n;i++)if(lift[i]&&!(i&&lift[i-1])){let j=i;while(j<n-1&&lift[j+1])j++;if(i-a>2)split(a,i);put('L',i,j);a=i=j}if(n-1-a>2)split(a,n-1)}else split(0,n-1);
+ // a way added by hand counts as ridden also where it is flat: it belongs to the run before it, or is one of its own
+ if(snow&&raw.ed?.k)for(let j=0;j<segs.length;j++){const g=segs[j],p=segs[j-1],a=Math.max(g.i0,raw.ed.k-1);if(g.k!=='I'||g.i1<raw.ed.k||dist[g.i1]-dist[a]<60)continue;if(p?.k==='R'){p.i1=g.i1;segs.splice(j--,1);const q=segs[j+1];if(q?.k==='R'){p.i1=q.i1;segs.splice(j+1,1)}}else if(dist[g.i1]-dist[a]>150)g.k='R'}
  segs.forEach((g,j)=>{for(let i=g.i0+(j?1:0);i<=g.i1;i++)s[i]=j});segs.forEach((g,j)=>{g.i0=-1;for(let i=0;i<n;i++)if(s[i]===j){if(g.i0<0)g.i0=i;g.i1=i}});
  for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1];
   // average speed: way over time from start to stop, without standing on the way
