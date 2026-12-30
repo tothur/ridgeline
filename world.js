@@ -120,8 +120,8 @@ void main(){vec3 n=normalize(N),v=normalize(uCam-P),sun=normalize(uSun),S=sunCol
  if(cloth){n=normalize(n+vec3(z.r-.5,(z.g-.5)*.6,z.b-.5)*.34*near+vec3(w.r-.5,w.g-.5,.5-w.r)*.16*near);a*=.88+.24*mix(.5,w.a,near);}else if(mt>3.5&&mt<4.5)n=normalize(n+vec3(w.r-.5,w.g-.5,w.b-.5)*.35*near);
  float ndl=dot(n,sun),sh=min(texture(uBS,P.xz/uBE+.5).r,smap(P,normalize(N))),d=max(ndl,0.),nv=max(dot(n,v),0.),f=pow(1.-nv,5.),oc=.72+.28*smoothstep(-.6,.5,n.y);vec3 R=reflect(-v,n);R.y=max(R.y,-R.y*.35)+.04;vec3 e=skyCol(normalize(R))*mix(.55,1.,smoothstep(-.3,.4,reflect(-v,n).y)),h=normalize(sun+v);float nh=max(dot(n,h),0.),al=max(r*r,.004),k=nh*nh*(al*al-1.)+1.,D=al*al/(3.1416*k*k);
  vec3 l=a*(S*d*sh*.95+A*oc*.92+S*.06*(1.-n.y)*(.4+.6*sh));
- if(skin)l=a*(S*(max(ndl*.75+.25,0.)*vec3(1.,.86,.80)+max(.25-abs(ndl),0.)*vec3(.35,.06,.03))*sh*.95+A*oc);
- if(cloth)l+=a*(S*sh*.5+A)*pow(1.-nv,3.)*.55+a*S*sh*pow(max(dot(-v,sun),0.),4.)*.25;
+ if(skin)a*=.93+.14*mix(.5,w.a,near);if(skin)l=a*(S*(max(ndl*.75+.25,0.)*vec3(1.,.86,.80)+max(.25-abs(ndl),0.)*vec3(.35,.06,.03))*sh*.95+A*oc);
+ if(cloth)l+=a*(S*sh*.5+A)*pow(1.-nv,3.)*.26+a*S*sh*pow(max(dot(-v,sun),0.),4.)*.25;
  float F0=metal?.6:.045;vec3 tint=metal?a*1.5+.1:vec3(1.),sp=S*sh*d*min(D,40.)*(metal?.5:.055)*tint,en=e*tint*(F0+(1.-F0)*f)*(1.-r)*(cloth?.25:1.);
  if(metal)l*=.35;if(lens){float g=clamp(nv,0.,1.);vec3 ir=mix(vec3(.75,.16,.45),mix(vec3(1.,.42,.10),vec3(1.,.80,.25),smoothstep(.55,1.,g)),smoothstep(.15,.6,g));if(c.b>c.r)ir=mix(vec3(.10,.16,.55),mix(vec3(.05,.62,.80),vec3(.22,.92,.86),smoothstep(.55,1.,g)),smoothstep(.15,.6,g));l=ir*(e*.9+S*sh*.10)+vec3(.01);sp=S*sh*min(D,40.)*.06;en=e*(.12+.75*f);}
  if(mt>6.5&&mt<7.5)l+=a*.9;l+=sp+en;o=vec4(tone(air(l,P)),1.);}`);
