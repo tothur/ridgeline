@@ -310,6 +310,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 let nmF=0;
 const NONE={left:0,right:0,top:0,bottom:0};
 function names(vp){const box=film?film.keep:rects.map(a=>a.r),used=[rects.hud];
+ if(!film&&S.cam==='cls'&&R.t){const q=h=>{const x=C.fx,y=C.fy+h,z=C.fz,w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];return w>0?[((vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w*.5+.5)*VW,(.5-(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w*.5)*VH]:null},a=q(1.3),b=q(-1.3);if(a&&b){const h=(b[1]-a[1])*.32;used.push({left:a[0]-h,right:a[0]+h,top:a[1],bottom:b[1]})}}
  for(const n of A.nm){const[x,y,z]=n.p,w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15],X=((vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w*.5+.5)*VW,Y=(.5-(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w*.5)*VH;let ok=S.nam&&w>(n.far?45:120)&&w<(n.far||33000)&&X>0&&X<VW&&Y>0&&Y<VH;
   if(ok&&(n.f=(n.f??(nmF+=5))+1)%12===1||n.v===undefined){n.v=1;const l=Math.hypot(x-cam[0],z-cam[2]);for(let i=1;i<48;i++){const f=(i/48)**2.4;if(ground(mix(cam[0],x,f),mix(cam[2],z,f))>mix(cam[1],y,f)+Math.min(4,.3+f*l*.01)){n.v=0;break}}}
   const r={left:X-n.w/2,right:X+n.w/2,top:Y-(n.pk?46:n.two?38:24),bottom:Y};ok=ok&&n.v&&![...box,...used].some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)&&r.left>2&&r.right<VW-2&&r.top>2;
