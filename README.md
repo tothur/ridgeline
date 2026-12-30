@@ -121,6 +121,8 @@ If map tiles cannot be reached, the terrain is rebuilt from the altitude recorde
 
 In Hungary the open terrain comes from radar and includes rooftops. `Geo.bare` takes them off in flat, built-up areas, so streets are level. Everywhere, the ground under a road is levelled from kerb to kerb with small banks either side, and in winter narrow stream beds that cross a piste are filled with snow; beds that run along a piste stay. Paved roads are drawn from the map's own lines, not from the photo.
 
+Pistes are groomed: `groom` in `worker.js` takes the mapped lines and areas, evens out the ground under them, cuts runs that cross a steep face into the slope, and hands the ground shader the distance to the edge and the position across the run. The shader draws corduroy, machine lanes and the edge from that. Freeride routes and ungroomed runs stay wild.
+
 ## Data credits
 
 - Live terrain: [Mapterhorn and its sources](https://mapterhorn.com/attribution)
