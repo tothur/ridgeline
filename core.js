@@ -94,7 +94,7 @@ function process(raw,box){
   // average speed: way over time from start to stop, without standing on the way
   if(g.k==='R'||sport==='skate'&&g.k==='D'){let r=0,c=0;for(const[a,b]of stands(g.i0,g.i1)){r+=t[b]-t[a];c+=dist[b]-dist[a]}g.rest=r;g.ride=Math.max(1,g.t1-g.t0-r);g.av=(g.d-c)/g.ride*3.6}}
  // a section with points added by hand is an estimate
- const ad=raw.ed?.k||0;if(ad)for(const g of segs)if(g.i1>=ad)g.man=1;
+ const ad=raw.ed?.k||0;if(ad)for(const g of segs)if(g.i1>=ad){g.man=g.i0>=ad?1:2;if(g.man===2){g.v=0;for(let i=g.i0;i<ad;i++)g.v=Math.max(g.v,vs[i]*3.6)}}
  // climbed metres with a 3 m threshold so sensor noise does not count
  let up=0,down=0,ref=e[0],mv_=0;for(let i=1;i<n;i++){if(lift&&lift[i]){ref=e[i];continue}if(e[i]>ref+3){up+=e[i]-ref;ref=e[i]}else if(e[i]<ref-3){down+=ref-e[i];ref=e[i]}if(vs[i]>(foot?MV:.8)&&!brk[i])mv_+=t[i]-t[i-1]}
  return{n,t,x,z,e,h,dist,ad,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,sport,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}
