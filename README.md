@@ -43,6 +43,8 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGIS OSRM server as a reserve), which receives only the tapped points. Pistes and lifts are joined up on the device. Places are looked up with [Nominatim](https://nominatim.org), heights of single points with Open-Meteo.
 
+**Open today** (test, around Grindelwald, Wengen, First and Mürren) colours pistes and lifts in Explore by the resort's own report: open pistes in their colour, closed ones grey and dashed, lifts green or red. Conditions lists every lift and piste. The report is read straight from the public page data of [Jungfrau Railways](https://www.jungfrau.ch/en-gb/jungfrau-ski-region/slope-report/) by the visitor's own browser, at most every five minutes while such a map is open, and is not stored. Shapes and numbers on the map come from OpenStreetMap; where the two cannot be matched with certainty, no status is shown. The report belongs to Jungfrau Railways, whose terms limit public reuse: ask them before offering this to others.
+
 **Conditions** (the snowflake in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
 
 ## Where I am
@@ -114,6 +116,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 - `lifts.js`: lift lists, towers, cables, cabins and chairs
 - `figure.js`, `models/`: the riders, runner, hiker, bike, motorcycle, scooter and boards; `node tools/build-models.js` rebuilds the packed models
 - `i18n.js`: languages
+- `live.js`: open lifts and pistes, matched to the map
 - `segs.js`: cutting a segment and finding it in other rides
 - `plan.js`: place search, path finding over pistes and lifts, height and time of a route, GPX
 - `insight.js`: highlights, zones, power, turns and season totals
