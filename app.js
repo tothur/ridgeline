@@ -1,6 +1,6 @@
 // Ridgeline: raw WebGL2, no libraries. Scene units are metres: x east, y up, z south.
 {
-const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const $=i=>document.getElementById(i),cv=$('gl'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance'});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=Math.min(innerWidth,innerHeight)<700||/[?&]phone/.test(location.search);
 let VW=innerWidth,VH=innerHeight,side=false,compact=false,pane=false,awake=0,uiUntil=0,rects=[],rectAt=-1;
 // drawing stops when nothing moves; any touch, control or change wakes it
@@ -123,6 +123,11 @@ void main(){vec2 p=vec2(uv.x,1.-uv.y)*uR;vec3 c=texture(uT,uv).rgb;c+=max(textur
    g+=rim*(.16+.62*pow(fc,3.))+bend*.10*(.4+fc);g+=.05*smoothstep(1.,-1.,l.y/b.y)*(uDark>.5?1.:.5);
    c=mix(c,g,smoothstep(1.,-.5,d));}}
  c+=(h21(p)-.5)/255.;o=vec4(c,1.);}`);
+
+// the picture where no panel reaches, and the plain middle of a panel: the same sums as above without everything that is zero there
+const plainF=F(`in vec2 uv;out vec4 o;uniform sampler2D uT,uB2;uniform vec2 uR;void main(){vec2 p=vec2(uv.x,1.-uv.y)*uR;vec3 c=texture(uT,uv).rgb;c+=max(texture(uB2,uv).rgb-.72,0.)*.35;vec2 vg=uv-.5;c*=1.-dot(vg,vg)*.34;c+=(h21(p)-.5)/255.;o=vec4(c,1.);}`);
+const coreF=F(`in vec2 uv;out vec4 o;uniform sampler2D uB,uB2;uniform vec2 uR;uniform vec4 uG0,uH0;uniform float uDark;void main(){vec2 p=vec2(uv.x,1.-uv.y)*uR;float b=uG0.w*.5,ly=p.y-uG0.y-b;vec3 g=mix(texture(uB,uv).rgb,texture(uB2,uv).rgb,uH0.y);float L=dot(g,vec3(.3,.6,.1));g=mix(vec3(L),g,1.45);
+ g=uDark>.5?mix(g*.82,vec3(.095,.055,.125),uH0.z):mix(g,vec3(1.,.976,.955),uH0.z+.08);g+=.05*smoothstep(1.,-1.,ly/b)*(uDark>.5?1.:.5);g+=(h21(p)-.5)/255.;o=vec4(g,1.);}`);
 
 /* ---------- gl helpers ---------- */
 if(gl){gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_color_buffer_half_float')}
@@ -468,11 +473,21 @@ function draw(now,dt){size();const c=R.cfg;
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,sc.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
  {const q=A.pB,ps=(src,dst,x,y)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]);gl.viewport(0,0,dst.w,dst.h);bind(q.u.uT,0,src.t);gl.uniform2f(q.u.uD,x,y);tri()};gl.useProgram(q.p);ps(sc,b1,1.4/W,1.4/H);ps(b1,b2,1/b1.w,0);ps(b2,b1,0,1/b1.h);ps(b1,b3,.7/b1.w,.7/b1.h);for(let i=0;i<2;i++){const k=1+i*1.1;ps(b3,b4,k/b3.w,0);ps(b4,b3,0,k/b3.h)}}
  {const q=A.pG,g=[],h=[];for(const{e,r,big}of A.bare?[]:rects.slice(0,7)){const k=W/VW;g.push(r.left*k,r.top*k,r.width*k,r.height*k);h.push(Math.min(big||e.id==='dock'||e.id==='abar'?32:28,r.height/2,r.width/2)*k,big?1:.8,A.dark?(big?.62:.46):(big?.66:.5),0)}
-  const n=g.length/4,gr=g.slice();while(g.length<28){g.push(0,0,0,0);h.push(0,0,0,0)}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);common(q);bind(q.u.uT,0,sc.t);bind(q.u.uB,1,b1.t);bind(q.u.uB2,2,b3.t);gl.uniform2f(q.u.uR,W,H);gl.uniform4fv(q.u.uG,g);gl.uniform4fv(q.u.uH,h);gl.uniform1i(q.u.uC,n);gl.uniform1f(q.u.uDark,A.dark?1:0);gl.uniform1f(q.u.uDpr,W/VW);
-  const f=[tgt[0]-cam[0],tgt[2]-cam[2]],fl=Math.hypot(...f)||1,sx=(-sun[0]*f[1]+sun[2]*f[0])/fl;const lx=sx,ly=-Math.max(.35,sun[1]),ll=Math.hypot(lx,ly);gl.uniform2f(q.u.uL,lx/ll,ly/ll);
-  // the plain picture first, then each panel with its halo; every pixel gets the same value as in one pass
-  gl.uniform1i(q.u.uC,0);tri();if(n){gl.uniform1i(q.u.uC,n);gl.enable(gl.SCISSOR_TEST);const m=41*W/VW;for(let i=0;i<n;i++){const x=Math.max(0,Math.floor(gr[i*4]-m)),y=Math.max(0,Math.floor(H-gr[i*4+1]-gr[i*4+3]-m)),x1=Math.min(W,Math.ceil(gr[i*4]+gr[i*4+2]+m)),y1=Math.min(H,Math.ceil(H-gr[i*4+1]+m));if(x1>x&&y1>y){gl.scissor(x,y,x1-x,y1-y);tri()}}gl.disable(gl.SCISSOR_TEST)}}
+  const n=g.length/4,k1=W/VW,use=q=>{common(q);bind(q.u.uT,0,sc.t);bind(q.u.uB,1,b1.t);bind(q.u.uB2,2,b3.t);gl.uniform2f(q.u.uR,W,H)};
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);use(A.pPl);tri();
+  if(n){const f=[tgt[0]-cam[0],tgt[2]-cam[2]],fl=Math.hypot(...f)||1,lx=(-sun[0]*f[1]+sun[2]*f[0])/fl,ly=-Math.max(.35,sun[1]),ll=Math.hypot(lx,ly),m=41*k1,B=[],core=[];
+   const cut=(x,y,x1,y1)=>{x=Math.max(0,x);y=Math.max(0,y);x1=Math.min(W,x1);y1=Math.min(H,y1);if(x1>x&&y1>y){gl.scissor(x,H-y1,x1-x,y1-y);tri()}};
+   for(let i=0;i<n;i++)B.push([Math.floor(g[i*4]-m),Math.floor(g[i*4+1]-m),Math.ceil(g[i*4]+g[i*4+2]+m),Math.ceil(g[i*4+1]+g[i*4+3]+m)]);
+   // each panel knows the ones whose halo reaches it, in their order; the edge bends the light, the middle is flat
+   gl.enable(gl.SCISSOR_TEST);use(q);gl.uniform1f(q.u.uDark,A.dark?1:0);gl.uniform1f(q.u.uDpr,k1);gl.uniform2f(q.u.uL,lx/ll,ly/ll);const G=new Float32Array(28),X=new Float32Array(28);
+   for(let i=0;i<n;i++){const b=B[i];let c=0;for(let j=0;j<n;j++){const a=B[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]){for(let k=0;k<4;k++){G[c*4+k]=g[j*4+k];X[c*4+k]=h[j*4+k]}c++}}
+    gl.uniform4fv(q.u.uG,G);gl.uniform4fv(q.u.uH,X);gl.uniform1i(q.u.uC,c);
+    const r=h[i*4],z=20*k1,e=Math.max(z,r-(r-z)/1.41421)+1,I=[Math.ceil(g[i*4]+e),Math.ceil(g[i*4+1]+e),Math.floor(g[i*4]+g[i*4+2]-e),Math.floor(g[i*4+1]+g[i*4+3]-e)];
+    // where a neighbour's halo reaches in, the middle gives way on the side that costs least
+    for(let j=0;j<n;j++){const a=B[j];if(j===i||a[0]>=I[2]||a[2]<=I[0]||a[1]>=I[3]||a[3]<=I[1])continue;const w=I[2]-I[0],t=I[3]-I[1],L=[(a[2]-I[0])*t,(a[3]-I[1])*w,(I[2]-a[0])*t,(I[3]-a[1])*w],k=L.indexOf(Math.min(...L));I[k]=k<2?a[k+2]:a[k-2]}
+    if(I[2]-I[0]>8&&I[3]-I[1]>8){core.push([i,I]);cut(b[0],b[1],b[2],I[1]);cut(b[0],I[3],b[2],b[3]);cut(b[0],I[1],I[0],I[3]);cut(I[2],I[1],b[2],I[3])}else cut(...b)}
+   if(core.length){const o=A.pCo;use(o);gl.uniform1f(o.u.uDark,A.dark?1:0);for(const[i,I]of core){gl.uniform4fv(o.u.uG0,g.slice(i*4,i*4+4));gl.uniform4fv(o.u.uH0,h.slice(i*4,i*4+4));cut(...I)}}
+   gl.disable(gl.SCISSOR_TEST)}}
  names(vp);pins(vp);A.vp=vp;wps();Me.dot();if(!film)edge(now)}
 
 // the colour at the screen's edge tints the browser bar; it is asked for now and read a few frames later, so nothing waits
@@ -488,9 +503,18 @@ let last=0,edgeT=0;
 const pace={t:[],prev:0,from:1,hold:0};
 function tune(ms,now){const p=pace;if(ms>200){p.t.length=0;return}p.t.push(ms);if(p.t.length<40)return;const m=p.t.sort((a,b)=>a-b)[20];p.t.length=0;if(p.prev){if(m>p.prev*.88){scale=p.from;p.hold=now+45000}p.prev=0;return}if(now<p.hold)return;if(m>20.5&&scale>.6){p.prev=m;p.from=scale;scale=Math.max(.55,scale-.15)}else if(m<17.5&&scale<1&&now>p.hold){scale=Math.min(1,scale+.1);p.hold=now+20000}}
 let pc=[0,0,0],still=0,frames=0;
+// Frames are drawn as often as the eye can tell. Sixty a second at most, as many as the screen can while a finger is on it, and
+// thirty while everything on the picture moves by less than about a point from one frame to the next, as in the wide view.
+const pc2={gap:16.7,vp:null,P:[],slow:0};
+function motion(now,ms){const v=A.vp,o=pc2;if(!v)return;const pr=(m,p)=>{const w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return w>1?[(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*VW/2,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*VH/2]:null};
+ let s=0;for(const q of o.P){const a=q.s,b=pr(v,q.p);if(a&&b&&Math.abs(a[0])<VW*.6&&Math.abs(a[1])<VH*.6)s=Math.max(s,Math.hypot(a[0]-b[0],a[1]-b[1]))}
+ const p=at(R,S.w),d=Math.hypot(cam[0]-tgt[0],cam[1]-tgt[1],cam[2]-tgt[2]),me=[p.x,ground(p.x,p.z),p.z],dot=pr(v,me);if(o.dot&&dot)s=Math.max(s,Math.hypot(dot[0]-o.dot[0],dot[1]-o.dot[1]));o.dot=dot;
+ // fixed places around the middle and half way to the camera
+ o.P=[[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].map(a=>[tgt[0]+a[0]*d,tgt[2]+a[1]*d]).concat([[mix(cam[0],tgt[0],.45),mix(cam[2],tgt[2],.45)]]).map(a=>{const q=[a[0],ground(a[0],a[1]),a[1]];return{p:q,s:pr(v,q)}});
+ const raw=s/Math.max(ms,1),speed=o.speed=raw>.12?raw:mix(o.speed||0,raw,.12);if(speed>.045||d<600||now<uiUntil||Wx.fall&&d<6000&&S.modeT===0||Me.on||document.body.classList.contains('lding'))o.slow=0;else if(speed<.034)o.slow+=ms;o.gap=o.slow>600?33.4:16.7}
 function loop(now){if(!self.__hold)requestAnimationFrame(loop);if(busy&&!flow||!R||Se.on){last=now;return}
  if(!S.play&&!pts.size&&now>awake&&still>4){last=now;return}
- const ms=now-last;last=now;draw(now,Math.min(ms/1000,.05));frames++;still=Math.hypot(cam[0]-pc[0],cam[1]-pc[1],cam[2]-pc[2])<.05?still+1:0;pc=[...cam];tune(ms,now)}
+ const gap=pts.size||now<uiUntil?0:pc2.gap;if(now-last<gap-4)return;const ms=now-last;last=now;draw(now,Math.min(ms/1000,.05));motion(now,ms);frames++;still=Math.hypot(cam[0]-pc[0],cam[1]-pc[1],cam[2]-pc[2])<.05?still+1:0;pc=[...cam];tune(gap>20?ms/2:ms,now)}
 const cvsOf=(c,n)=>{const g=Object.assign(document.createElement('canvas'),{width:n,height:n}).getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,n,n);return g.getImageData(0,0,n,n).data};
 const im=i=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,i);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.generateMipmap(gl.TEXTURE_2D);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
 const nap=()=>new Promise(r=>setTimeout(r,20)),NI=phone?512:768,minmax=h=>{let a=1e9,b=-1e9;for(const v of h){if(v<a)a=v;if(v>b)b=v}return[a,b]};
@@ -1348,9 +1372,9 @@ $('hf').onclick=()=>$('file').click();$('hg').textContent=$t(Garmin.connected?'U
 if(Garmin.connected&&!Garmin.auto)Garmin.prepare();
 ovUI();
 (async()=>{if(!gl)throw Error('This view needs WebGL 2, which this browser does not offer.');
- A.nil=gl.createVertexArray();A.shI=fbo(1024,1024);A.shO=fbo(768,768);A.pT=prog(terrV,terrF);A.pSh=prog(FSQ,shF);A.pSky=prog(FSQ,skyF);A.pR=prog(ribV,ribF);A.pP=prog(ribV,pisF);A.pTr=prog(treV,treF);A.pD=prog(dotV,dotF);A.pB=prog(FSQ,blurF);A.pG=prog(FSQ,glassF);A.nm=[];if(LIB.length||1)worldOn()&&WD.ready();
+ A.nil=gl.createVertexArray();A.shI=fbo(1024,1024);A.shO=fbo(768,768);A.pT=prog(terrV,terrF);A.pSh=prog(FSQ,shF);A.pSky=prog(FSQ,skyF);A.pR=prog(ribV,ribF);A.pP=prog(ribV,pisF);A.pTr=prog(treV,treF);A.pD=prog(dotV,dotF);A.pB=prog(FSQ,blurF);A.pG=prog(FSQ,glassF);A.pPl=prog(FSQ,plainF);A.pCo=prog(FSQ,coreF);A.nm=[];if(LIB.length||1)worldOn()&&WD.ready();
  A.glass=[$('btop'),$('tools'),$('camr'),$('meb'),$('dock'),$('abar'),$('plan'),$('edit'),...document.querySelectorAll('.sheet')];
  Core.store.wait.onblock=()=>{$('loadt').textContent=$t('Please close other Ridgeline windows to continue')};
  for(const m of await Core.store.all().catch(()=>[]))LIB.push(entry(m.raw,{id:m.id,own:true}));LIB.sort((a,b)=>b.raw.t0-a.raw.t0);
- const was=LIB.find(l=>l.id===place().id)||LIB[0];if(was)await open_(was,true);else empty();paint();self.ridge={S,C,A,Ed,get stat(){return{frames,scale,VW,VH,awake}},LIB,draw,open_,setCam,sync,get R(){return R},get world(){return WD&&WD.live()?WD:null}};last=performance.now();requestAnimationFrame(loop);setTimeout(async()=>{await sync4();await sync(true)},R?4000:200);syncPaint()})().catch(e=>{$('loadt').textContent=$e(e.message||e);console.error(e)});
+ const was=LIB.find(l=>l.id===place().id)||LIB[0];if(was)await open_(was,true);else empty();paint();self.ridge={S,C,A,Ed,get stat(){return{frames,gap:pc2.gap,speed:pc2.speed,scale,VW,VH,awake}},LIB,draw,open_,setCam,sync,get R(){return R},get world(){return WD&&WD.live()?WD:null}};last=performance.now();requestAnimationFrame(loop);setTimeout(async()=>{await sync4();await sync(true)},R?4000:200);syncPaint()})().catch(e=>{$('loadt').textContent=$e(e.message||e);console.error(e)});
 }
