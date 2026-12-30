@@ -66,7 +66,12 @@ function process(raw,box){
  const FS=foot?clamp((run?3:5)/step,.8,5):0,MV=foot?.28:.5,WN=foot?Math.max(12,Math.round(45/step)):12;
  const x=gauss(X,FS||1.6,brk),z=gauss(Z,FS||1.6,brk),e=gauss(raw.e,3,brk),h=gauss(raw.h,2,brk),v=new Float32Array(n),vr=new Float32Array(n),q=new Float32Array(n);
  for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<2&&!brk[l])l--;while(r<n-1&&r-i<2&&!brk[r+1])r++;const dt=t[r]-t[l];if(dt>0){v[i]=Math.hypot(x[r]-x[l],z[r]-z[l])/dt}}
- const vs=gauss(v,foot?Math.max(1.2,FS*.6):1.2,brk),lift=foot?lifted(t,x,z,e,brk,run||/run|fut/.test(raw.ty)):known==='skate'?lifted(t,x,z,e,brk,2):null,dist=new Float32Array(n);for(let i=1;i<n;i++){const s=brk[i]||lift&&lift[i]?0:Math.hypot(x[i]-x[i-1],z[i]-z[i-1]);dist[i]=dist[i-1]+(vs[i]>MV?s:0)}
+ const vs=gauss(v,foot?Math.max(1.2,FS*.6):1.2,brk),lift=foot?lifted(t,x,z,e,brk,run||/run|fut/.test(raw.ty)):known==='skate'?lifted(t,x,z,e,brk,2):null,dist=new Float32Array(n);
+ // The way is measured along a much finer line than the one that is drawn: smoothing cuts every turn short, by 2 to 3 % on snow.
+ // On straight chairlifts the fine line is only 0.1 to 0.2 % too long. Slow walkers need a little more, or the noise adds up
+ const DS=foot?clamp((run?1:2.5)/step,.5,3):.5,fx=gauss(X,DS,brk),fz=gauss(Z,DS,brk),st=new Float32Array(n);for(let i=1;i<n;i++){st[i]=st[i-1]+(brk[i]?0:Math.hypot(fx[i]-fx[i-1],fz[i]-fz[i-1]));dist[i]=dist[i-1]+(brk[i]||lift&&lift[i]||vs[i]<=MV?0:st[i]-st[i-1])}
+ // the speed that is shown follows the same line; what counts as standing or riding is still judged by the calmer one
+ const vd=vs.slice();{const a=new Float32Array(n);for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<2&&!brk[l])l--;while(r<n-1&&r-i<2&&!brk[r+1])r++;a[i]=t[r]>t[l]?(st[r]-st[l])/(t[r]-t[l]):0}const b=gauss(a,foot?Math.max(1.2,FS*.6):.8,brk);for(let i=0;i<n;i++)vd[i]=vs[i]>MV?b[i]:vs[i]}
  for(let i=0;i<n;i++){let l=i,r=i;while(l>0&&i-l<WN&&!brk[l]&&dist[i]-dist[l]<45)l--;while(r<n-1&&r-i<WN&&!brk[r+1]&&dist[r]-dist[i]<45)r++;const s=dist[r]-dist[l],dh=e[r]-e[l];q[i]=s>14?clamp(dh/s,-1,1):0;vr[i]=t[r]>t[l]?dh/(t[r]-t[l]):0}
  const gr=gauss(q,2.5,brk);
  let drop=0;for(let i=1;i<n;i++)drop+=Math.max(0,-(e[i]-e[i-1]));const snow=known==='snow'||known==='ski'||(!known&&!foot&&drop>1500&&vs.some(s=>s>12));
@@ -93,14 +98,14 @@ function process(raw,box){
  if(snow&&raw.ed?.k&&raw.ed.up){const K=raw.ed.k,U=raw.ed.up,P=segs.filter(g=>g.i0<K).map(g=>({...g,i1:Math.min(g.i1,K-1)}));const put2=(k,a,b)=>{const p=P[P.length-1];if(p&&(p.k===k||k==='R'&&p.k==='I'&&p.i1>=K&&P[P.length-2]?.k==='R')){if(p.k==='I'){P.pop();P[P.length-1].i1=b}else p.i1=b}else P.push({k,i0:a-1,i1:b})};
   for(let a=K;a<n;){const u=U[a-K]?1:0;let b=a;while(b<n-1&&(U[b+1-K]?1:0)===u)b++;let still=!u;if(!u){const d=dist[b]-dist[a];still=d<60}put2(u?'L':still?'I':'R',a,b);a=b+1}segs.length=0;segs.push(...P)}
  segs.forEach((g,j)=>{for(let i=g.i0+(j?1:0);i<=g.i1;i++)s[i]=j});segs.forEach((g,j)=>{g.i0=-1;for(let i=0;i<n;i++)if(s[i]===j){if(g.i0<0)g.i0=i;g.i1=i}});
- for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vs[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1];
+ for(const g of segs){g.t0=t[g.i0];g.t1=t[g.i1];g.d=dist[g.i1]-dist[g.i0];g.v=0;for(let i=g.i0;i<=g.i1;i++)g.v=Math.max(g.v,vd[i]*3.6);g.h0=e[g.i0];g.h1=e[g.i1];g.dn=Math.max(0,g.h0-g.h1);g.up=Math.max(0,g.h1-g.h0);g.move=0;for(let i=g.i0+1;i<=g.i1;i++)if(vs[i]>(foot?MV:1)&&!brk[i])g.move+=t[i]-t[i-1];
   // average speed: way over time from start to stop, without standing on the way
   if(g.k==='R'||sport==='skate'&&g.k==='D'){let r=0,c=0;for(const[a,b]of stands(g.i0,g.i1)){r+=t[b]-t[a];c+=dist[b]-dist[a]}g.rest=r;g.ride=Math.max(1,g.t1-g.t0-r);g.av=(g.d-c)/g.ride*3.6}}
  // a section with points added by hand is an estimate
- const ad=raw.ed?.k||0;if(ad)for(const g of segs)if(g.i1>=ad){g.man=g.i0>=ad?1:2;if(g.man===2){g.v=0;for(let i=g.i0;i<ad;i++)g.v=Math.max(g.v,vs[i]*3.6)}}
+ const ad=raw.ed?.k||0;if(ad)for(const g of segs)if(g.i1>=ad){g.man=g.i0>=ad?1:2;if(g.man===2){g.v=0;for(let i=g.i0;i<ad;i++)g.v=Math.max(g.v,vd[i]*3.6)}}
  // climbed metres with a 3 m threshold so sensor noise does not count
  let up=0,down=0,ref=e[0],mv_=0;for(let i=1;i<n;i++){if(lift&&lift[i]){ref=e[i];continue}if(e[i]>ref+3){up+=e[i]-ref;ref=e[i]}else if(e[i]<ref-3){down+=ref-e[i];ref=e[i]}if(vs[i]>(foot?MV:.8)&&!brk[i])mv_+=t[i]-t[i-1]}
- return{n,t,x,z,e,h,dist,ad,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vs.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,sport,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}
+ return{n,t,x,z,e,h,dist,ad,rx:snow?gauss(X,.6,brk):null,rz:snow?gauss(Z,.6,brk):null,p:raw.p,c:raw.c,tp:raw.tp,v:vd.map(a=>a*3.6),q:snow?gr.map(a=>-Math.atan(a)/RAD):gr.map(a=>a*100),s,brk,segs,sport,snow,foot,rode:!!lift&&lift.some(v=>v),la0,lo0,S,u0,v0,proj,ext:Math.max(EQ*Math.cos(la0*RAD)*(mu(d)-mu(c)),S*Math.abs(mv(a)-mv(b))),total:dist[n-1],up,down,move:mv_,real:true}}
 
 /* ---------- names from OpenStreetMap ---------- */
 const PLACE=/hut|viewpoint/;
