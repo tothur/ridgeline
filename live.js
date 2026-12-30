@@ -9,7 +9,7 @@ const Live = (() => {
   const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), words = s => [...new Set(plain(s).split(/[^a-z0-9]+/).filter(w => w.length > 2))];
   const near = (la, lo, h = 0) => la + h > BOX[0] && la - h < BOX[2] && lo + h * 1.45 > BOX[1] && lo - h * 1.45 < BOX[3];
   // numbers start again in each area
-  const area = (la, lo) => !near(la, lo) ? '' : lo < 7.912 ? '2' : la > 46.6205 && lo > 8.0255 ? '3' : '1';
+  const area = (la, lo) => !near(la, lo) ? '' : lo < 7.912 ? '2' : la > 46.623 && lo > 8.0255 ? '3' : '1';
 
   function read(j) {
     const A = [], T = [], L = [];
@@ -24,15 +24,18 @@ const Live = (() => {
   async function load() { const c = new AbortController(), k = setTimeout(() => c.abort(), 15000); try { const r = await fetch(SRC, { signal: c.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Error(r.status); return read(await r.json()); } finally { clearTimeout(k); } }
 
   // the two arms of piste 36 above Allmend
-  const WEST = la => la < 46.5804 ? 7.93 : la < 46.5819 ? 7.9296 - (la - 46.5804) * 1.07 : la < 46.5834 ? 7.9275 : 7.92715;
+  const WEST = la => la < 46.5797 ? 7.933 : la < 46.5804 ? 7.93 : la < 46.5819 ? 7.9296 - (la - 46.5804) * 1.07 : la < 46.5834 ? 7.9275 : 7.92715;
   // Where the open map and the report disagree on number or name, or where one way on the map runs over several sections
   const FIX = [
     ['1', (no, w, la, lo) => no === '3' && lo > 7.9792, '1:1'], ['1', (no, w, la, lo) => no === '3' && lo > 7.9645, '1:2'], ['1', no => no === '3', '1:3'],
     ['1', (no, w) => no === '1' && !w.length, '1:100'],
     ['1', (no, w) => no === '21' && w.includes('aspen') && w.includes('grund') && !w.includes('scheidegg'), '1:1'], ['1', (no, w, la, lo) => no === '21' && !w.length && lo > 7.985, '1:7'],
     ['1', no => no === '45', (la, lo) => lo < 7.932 && la > 46.5867 ? '1:125' : '1:129'],
-    ['1', (no, w, la, lo) => no === '36' && w.includes('allmend') && w.includes('wengernalp') && la > 46.5795 && la < 46.5846, (la, lo) => lo < WEST(la) ? '1:102302' : '1:102303'],
+    ['1', (no, w, la, lo) => no === '36' && w.includes('allmend') && w.includes('wengernalp') && la > 46.57935 && la < 46.5846, (la, lo) => lo < WEST(la) ? '1:102302' : '1:102303'],
     ['1', (no, w, la, lo) => no === '6' && la < 46.607 && lo > 7.953, '1:106'], ['1', no => no === '8', (la, lo) => lo < 7.9531 ? '1:104' : la > 46.6064 ? '1:105' : '1:106'],
+    ['1', (no, w, la, lo) => no === '26' && !w.includes('gummi') && (la > 46.584 || la > 46.5768 && lo > 7.9722), (la, lo) => la > 46.584 ? '1:1021316' : la > 46.5795 && lo < 7.97385 ? '1:1021315' : ''],
+    ['1', (no, w, la, lo) => no === '21' && w.includes('tschuggen') && w.includes('arven') && la > 46.6025 && la < 46.605 && lo < 7.9752, '1:107'], ['1', (no, w, la, lo) => no === '44' && la > 46.5866 && lo > 7.9474, '1:1021310'],
+    ['3', (no, w, la, lo) => no === '3' && w.includes('berme') && la > 46.6615 && la < 46.6622 && lo > 8.059, '3:173'],
     ['3', no => no === '55', '3:172'], ['3', no => no === '53', '3:175'], ['3', (no, w) => w.includes('oberjoch') && w.includes('rot'), '3:181'], ['3', (no, w) => w.includes('stahlisboden') && w.includes('kirche'), '3:130'],
     ['2', (no, w) => no === '25' && w.includes('apollo'), '2:8'], ['2', (no, w, la, lo, d) => !no && !w.length && d === 'i' && la > 46.5815 && lo > 7.894, '2:7']
   ];
