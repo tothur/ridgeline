@@ -114,7 +114,7 @@ vec3 over(vec3 l,vec3 g,vec3 p,float sh,float li){float y=p.y,s=degrees(acos(cla
  // sun and snow: a picture laid over the ground, lit evenly so that it reads the same in shade
  else if(uOv.x>4.5){vec2 u=p.xz/uOvE+.5;float v=texture(uOvT,u).r,e=1.-smoothstep(.470,.496,max(abs(u.x-.5),abs(u.y-.5)));li=mix(li,.62,.72);
   if(uOv.x<5.5){c=v<.25?mix(vec3(.012,.028,.20),vec3(.05,.19,.68),v*4.):v<.5?mix(vec3(.05,.19,.68),vec3(.34,.57,.55),v*4.-1.):v<.75?mix(vec3(.34,.57,.55),vec3(1.,.55,.07),v*4.-2.):mix(vec3(1.,.55,.07),vec3(1.,.76,.20),v*4.-3.);a=.92*e;}
-  else if(uOv.x<6.5){float d=v*v*400.;c=mix(vec3(.52,.79,1.),vec3(.13,.45,1.),smoothstep(24.,36.,d));c=mix(c,vec3(.028,.155,.89),smoothstep(52.,68.,d));c=mix(c,vec3(.069,.016,.55),smoothstep(88.,112.,d));c=mix(c,vec3(.195,.005,.24),smoothstep(175.,225.,d));a=smoothstep(3.,8.,d)*.95*e;}
+  else if(uOv.x<6.5){float d=v*v*400.;c=mix(vec3(.52,.79,1.),vec3(.13,.45,1.),smoothstep(24.,36.,d));c=mix(c,vec3(.028,.155,.89),smoothstep(52.,68.,d));c=mix(c,vec3(.069,.016,.55),smoothstep(88.,112.,d));c=mix(c,vec3(.195,.005,.24),smoothstep(175.,225.,d));float k=smoothstep(3.,7.,d);c=mix(vec3(.17,.125,.065),c,k);a=mix(.80,.95,k)*e;}
   else if(uOv.x<7.5){float w=v*2.-1.;c=w>0.?vec3(.145,.047,.87):vec3(.74,.20,.014);a=smoothstep(.10,.62,abs(w))*e;}
   else{float k=smoothstep(.0,.10,dot(g,normalize(uSun)))*sh;c=mix(vec3(.025,.07,.34),vec3(1.,.50,.055),k);a=mix(.86,.60,k);}}
  l=mix(l,c*(.10+.95*li),a*.76*uOv.y);
