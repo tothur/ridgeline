@@ -271,7 +271,7 @@ function settle(){if(pane&&!stow&&R&&!film&&!busy&&!shown1()&&!document.body.mat
 function layout(){const c=document.body.classList,was=pane;pane=VW>=800&&VH>=500||VW>=600&&VH>=800;side=VW>VH||VW<=500&&VH<=720||pane;left=VW>VH||VW>=800;compact=VW<=700&&!pane||VH<=480;
  // an open iPhone Duo in landscape keeps clock and battery in a strip on the right; the map controls continue below them
  const sr=parseFloat(getComputedStyle($('sr')).width)||0,strip=pane&&VW>VH&&sr>=66&&VH>=600&&(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches);
- const sig=[side,left,compact,pane,strip]+'';if(sig!==shape){shape=sig;c.add('flip');setTimeout(()=>{c.remove('flip');rectAt=0;wake(400)},80)}for(const[k,v]of Object.entries({side,land:VW>VH,compact,pane,left,stack:pane&&!left,strip}))c.toggle(k,v);
+ const sig=[side,left,compact,pane,strip]+'';if(sig!==shape){shape=sig;c.add('flip');setTimeout(()=>{c.remove('flip');rectAt=0;wake(400);if(R&&cur)snap4(cur)},80)}for(const[k,v]of Object.entries({side,land:VW>VH,compact,pane,left,stack:pane&&!left,strip}))c.toggle(k,v);
  $('btop').setAttribute('aria-label',$t(pane&&left?'Show the panel':'Choose a ride'));for(const[,p]of sheets){$(p).querySelector('.x:last-child').setAttribute('aria-label',$t(pane?'Hide the panel':'Close'));$(p).querySelector('.bk')?.setAttribute('aria-label',$t('Back'))}
  const open=shown1();if(pane)setTimeout(settle);else if(was&&open&&(auto||['pride','plist'].includes(open.id)))sheet(null,true);room();ui()}
 function room(){const o=shown1(),t=$('tools').offsetLeft;railW=side&&t?VW-t+4:64;pw=pane&&left&&o?o.offsetWidth+12:0;ph=pane&&!left&&o?o.offsetHeight+10:0}
@@ -568,7 +568,14 @@ let flow=false,veT=0;
 function veil(){if(!R||film||self.__noveil)return;const c=$('ldc');clearTimeout(veT);try{draw(performance.now(),0);c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);c.classList.remove('go');c.hidden=false}catch(e){c.hidden=true}}
 function unveil(){const c=$('ldc');if(c.hidden)return;c.classList.add('go');clearTimeout(veT);veT=setTimeout(()=>{c.hidden=true;c.width=c.height=1},900)}
 // a picture of the map for the next start, once it has settled: without panels, about a thousand pixels long
-let snT=0;function snap4(it){clearTimeout(snT);let n=0;const go=()=>{if(cur!==it||R?.area||!it.own||n++>40)return;if(busy||film||Ed.on||Se.on||Cd.on||S.cam!=='exp'||pts.size||document.hidden||!WD||!WD.live()||!WD.quiet){snT=setTimeout(go,1200);return}try{A.bare=1;draw(performance.now(),0);const k=Math.min(1,1000/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);A.bare=0;draw(performance.now(),0);mem('shot',{id:it.id,w:c.width,h:c.height,d:c.toDataURL('image/jpeg',.64)})}catch(e){}A.bare=0};snT=setTimeout(go,2500)}
+let snT=0;function snap4(it){clearTimeout(snT);let n=0,got=0;const go=()=>{if(cur!==it||R?.area||!it.own||n++>60)return;const q=!WD||!WD.live()||WD.quiet;
+ // a first one as soon as there is something to see, a better one when everything has arrived
+ if(busy||film||Ed.on||Se.on||Cd.on||pts.size||document.hidden||!q&&(got||n<2)){snT=setTimeout(go,1200);return}
+ try{const b=A.bare;A.bare=1;draw(performance.now(),0);const k=Math.min(1,1000/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);A.bare=b;draw(performance.now(),0);
+  // one for each shape of the screen: folded, unfolded, upright
+  const a=Math.log(c.width/c.height),m=mem('shot'),L=(Array.isArray(m)?m:m?.d?[m]:[]).filter(p=>Math.abs(Math.log(p.w/p.h)-a)>.12).slice(0,2),me={id:it.id,w:c.width,h:c.height,d:c.toDataURL('image/jpeg',.72)};
+  try{localStorage.setItem('ridgeline-shot',JSON.stringify([me,...L]))}catch(e){localStorage.setItem('ridgeline-shot',JSON.stringify([me]))}}catch(e){A.bare=0}
+ got=1;if(!q)snT=setTimeout(go,2500)};snT=setTimeout(go,900)}
 const worldOn=()=>!/[?&]classic/.test(location.search)&&(WD=WD||World(gl,{V,F,prog,tex,bind,M4,clamp,mix,phone,wake,inView:(m,c,r)=>inView(m,c,r)})).usable();
 const full=async it=>it.raw.t?it.raw:Core.store.full(it.id);
 // writes a ride and keeps only its summary in memory
