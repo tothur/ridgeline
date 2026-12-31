@@ -105,12 +105,18 @@ const Geo = (() => {
   const shot = async (s, z, x, y) => { let i = await img(url(s.u, z, x, y)); if (!i) { await new Promise(r => setTimeout(r, 500 + Math.random() * 900)); i = await img(url(s.u, z, x, y)); } return s.alt && (!i || i === 404) ? img(url(s.alt, z, x, y)) : i; };
   // shading by steepness, direction, flat spots or extreme ground, and height lines: one piece of shader code for near and far terrain
   // g: normal of the bare terrain, y: height, li: how much light falls on it
-  const OVER = `uniform vec3 uOv;
-vec3 over(vec3 l,vec3 g,float y,float li){float s=degrees(acos(clamp(g.y,0.,1.))),a=0.;vec3 c=vec3(0.);
+  const OVER = `uniform vec3 uOv;uniform sampler2D uOvT;uniform float uOvE;
+vec3 over(vec3 l,vec3 g,vec3 p,float sh,float li){float y=p.y,s=degrees(acos(clamp(g.y,0.,1.))),a=0.;vec3 c=vec3(0.);
  if(uOv.x>.5&&uOv.x<1.5){c=s<35.?vec3(1.,.65,.013):s<40.?vec3(1.,.19,.007):s<45.?vec3(.81,.017,.011):vec3(.27,.024,.44);a=smoothstep(29.4,30.6,s);}
  else if(uOv.x>1.5&&uOv.x<2.5){vec2 q=normalize(g.xz+vec2(1e-5)),w=q*q;c=w.x*(q.x>0.?vec3(.02,.45,.12):vec3(.48,.07,.74))+w.y*(q.y>0.?vec3(1.,.19,.01):vec3(.028,.147,1.));a=smoothstep(5.,9.,s);}
  else if(uOv.x>2.5&&uOv.x<3.5){c=mix(vec3(.012,.153,1.),vec3(.27,.63,1.),smoothstep(3.7,4.3,s));a=1.-smoothstep(6.6,7.4,s);}
- else if(uOv.x>3.5){c=s<50.?vec3(1.,.35,.013):s<60.?vec3(.81,.017,.011):vec3(.195,.005,.11);a=smoothstep(44.4,45.6,s);}
+ else if(uOv.x>3.5&&uOv.x<4.5){c=s<50.?vec3(1.,.35,.013):s<60.?vec3(.81,.017,.011):vec3(.195,.005,.11);a=smoothstep(44.4,45.6,s);}
+ // sun and snow: a picture laid over the ground, lit evenly so that it reads the same in shade
+ else if(uOv.x>4.5){vec2 u=p.xz/uOvE+.5;float v=texture(uOvT,u).r,e=1.-smoothstep(.470,.496,max(abs(u.x-.5),abs(u.y-.5)));li=mix(li,.62,.72);
+  if(uOv.x<5.5){c=v<.25?mix(vec3(.012,.028,.20),vec3(.05,.19,.68),v*4.):v<.5?mix(vec3(.05,.19,.68),vec3(.34,.57,.55),v*4.-1.):v<.75?mix(vec3(.34,.57,.55),vec3(1.,.55,.07),v*4.-2.):mix(vec3(1.,.55,.07),vec3(1.,.76,.20),v*4.-3.);a=.92*e;}
+  else if(uOv.x<6.5){float d=v*v*400.;c=mix(vec3(.52,.79,1.),vec3(.13,.45,1.),smoothstep(24.,36.,d));c=mix(c,vec3(.028,.155,.89),smoothstep(52.,68.,d));c=mix(c,vec3(.069,.016,.55),smoothstep(88.,112.,d));c=mix(c,vec3(.195,.005,.24),smoothstep(175.,225.,d));a=smoothstep(3.,8.,d)*.95*e;}
+  else if(uOv.x<7.5){float w=v*2.-1.;c=w>0.?vec3(.145,.047,.87):vec3(.74,.20,.014);a=smoothstep(.10,.62,abs(w))*e;}
+  else{float k=smoothstep(.0,.10,dot(g,normalize(uSun)))*sh;c=mix(vec3(.025,.07,.34),vec3(1.,.50,.055),k);a=mix(.86,.60,k);}}
  l=mix(l,c*(.10+.95*li),a*.76*uOv.y);
  if(uOv.z>.01){float f=max(fwidth(y),1e-4),p=abs(fract(y/20.-.5)-.5)*20./f,q=abs(fract(y/100.-.5)-.5)*100./f,k=max((1.-smoothstep(.5,1.4,p))*.42*smoothstep(12.,4.,f),(1.-smoothstep(.8,1.9,q))*.72*smoothstep(60.,20.,f));l=mix(l,vec3(.09,.055,.03)*(.25+li),k*uOv.z);}
  return l;}

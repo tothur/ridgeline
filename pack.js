@@ -27,9 +27,9 @@ const Pack = (() => {
   // Hour by hour since autumn at one height: snow falls when it is cold, settles, and melts with warmth and sunshine (temperature index with
   // radiation, after Hock 1999). W: hourly weather for height el. g: sunshine compared with flat ground. Returns centimetres
   function depth(W, z, g = 1, k = 1, dT = 0) {
-    let w = 0, d = 0; const n = W.T.length, dz = z - W.el, pz = clamp(1 + dz * .0003, .55, 1.6) * k; for (let i = 0; i < n; i++) { const c = W.T[i] - dz * .0062 + dT, p = W.P[i] * pz, f = clamp((1.9 - c) / 1.7, 0, 1), s = p * f;
+    let w = 0, d = 0; const n = W.T.length, dz = z - W.el, pz = k; for (let i = 0; i < n; i++) { const c = W.T[i] - dz * .0062 + dT, p = W.P[i] * pz, f = clamp((2.4 - c) / 1.7, 0, 1), s = p * f;
       if (s > 0) { const r = clamp(100 + 9 * c, 62, 125); w += s; d += s / r; }
-      if (w > 0) { if (c > 0) w = Math.max(0, w - c * (.055 + .00075 * W.S[i] * g) - (p - s) * c * .0125); const r = w / Math.max(d, 1e-4), m = c > -.5 ? 420 : 290, q = r + Math.max(0, m - r) * (c > -.5 ? .010 : .0034); d = w / Math.max(q, 60); if (w < .5) w = d = 0; } }
+      if (w > 0) { if (c > 0) w = Math.max(0, w - c * (.045 + .0006 * W.S[i] * g) - (p - s) * c * .0125); const r = w / Math.max(d, 1e-4), m = c > -.5 ? 420 : 290, q = r + Math.max(0, m - r) * (c > -.5 ? .010 : .004); d = w / Math.max(q, 60); if (w < .5) w = d = 0; } }
     return d * 100;
   }
   // two numbers make the model fit what stations around really measure: how much falls (k) and how warm it is (dT). S: [{z, hs, d km}]
@@ -63,7 +63,8 @@ const Pack = (() => {
     const S = []; if (la > 45.4 && la < 48.2 && lo > 9.3 && lo < 14.3) { const j = await get('https://static.avalanche.report/weather_stations/stations.geojson'); for (const f of j?.features || []) { const [x, y, z] = f.geometry?.coordinates || [], p = f.properties || {}, d = km(la, lo, y, x); if (p.HS == null || !(p.HS >= 0) || p.HS > 900 || !z || d > reach || now - Date.parse(p.date) > 2 * DAY) continue; S.push({ n: p.name, z, hs: p.HS, d, la: y, lo: x, by: p.operator || '' }); } }
     if (la > 45.7 && la < 47.9 && lo > 5.8 && lo < 10.6) { const R = 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/', t = await get(R + 'ogd-nime_meta_stations.csv', 'csv'), L = (t || '').trim().split(/\r?\n/), h = (L[0] || '').split(';'), c = k => h.indexOf(k), near = L.slice(1).map(l => l.split(';')).map(q => ({ id: q[c('station_abbr')], n: q[c('station_name')], z: +q[c('station_height_masl')], la: +q[c('station_coordinates_wgs84_lat')], lo: +q[c('station_coordinates_wgs84_lon')] })).filter(q => q.id && q.la).map(q => ({ ...q, d: km(la, lo, q.la, q.lo) })).filter(q => q.d < reach).sort((a, b) => a.d - b.d).slice(0, 14);
       await Promise.all(near.map(async q => { const t = await get(`${R}${q.id.toLowerCase()}/ogd-nime_${q.id.toLowerCase()}_d_recent.csv`, 'csv'), L = (t || '').trim().split(/\r?\n/), k = (L[0] || '').split(';').indexOf('hto000d0'); if (k < 0) return; for (const l of L.slice(-5).reverse()) { const v = l.split(';'), m = /(\d+)\.(\d+)\.(\d+)/.exec(v[1] || ''); if (v[k] === '' || v[k] == null || !m || now - Date.UTC(+m[3], m[2] - 1, +m[1]) > 5 * DAY) continue; S.push({ n: q.n, z: q.z, hs: +v[k], d: q.d, la: q.la, lo: q.lo, by: 'MeteoSwiss' }); break; } })); }
-    return S.sort((a, b) => a.d - b.d).slice(0, 16);
+    // bare ground high up while there is snow further down: a sensor that is off, or a place the wind keeps clear
+    return S.filter(s => !(s.hs < 1 && S.some(o => o.hs > 8 && o.z < s.z))).sort((a, b) => a.d - b.d).slice(0, 16);
   }
   return { DIRS, horizon, sky, track, hours, spans, gain, depth, fit, table, look, snowMap, blow, drift, weather, hourly, stations, start, km };
 })();
