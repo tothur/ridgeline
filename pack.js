@@ -29,7 +29,7 @@ const Pack = (() => {
   function depth(W, z, g = 1, k = 1, dT = 0) {
     let w = 0, d = 0; const n = W.T.length, dz = z - W.el, pz = k; for (let i = 0; i < n; i++) { const c = W.T[i] - dz * .0062 + dT, p = W.P[i] * pz, f = clamp((2.4 - c) / 1.7, 0, 1), s = p * f;
       if (s > 0) { const r = clamp(100 + 9 * c, 62, 125); w += s; d += s / r; }
-      if (w > 0) { if (c > 0) w = Math.max(0, w - c * (.045 + .0006 * W.S[i] * g) - (p - s) * c * .0125); const r = w / Math.max(d, 1e-4), m = c > -.5 ? 420 : 290, q = r + Math.max(0, m - r) * (c > -.5 ? .010 : .004); d = w / Math.max(q, 60); if (w < .5) w = d = 0; } }
+      if (w > 0) { if (c > 0) w = Math.max(0, w - c * (.045 + .0006 * W.S[i] * g) - (p - s) * c * .0125); const r = w / Math.max(d, 1e-4), m = c > -.5 ? 420 : 290, q = r + Math.max(0, m - r) * (c > -.5 ? .010 : .004); d = w / Math.max(q, 60); if (c > 0 && w < .5) w = d = 0; } }
     return d * 100;
   }
   // two numbers make the model fit what stations around really measure: how much falls (k) and how warm it is (dT). S: [{z, hs, d km}]
