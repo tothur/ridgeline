@@ -1,6 +1,6 @@
 // Ridgeline offline support. The page is fetched fresh when online; versioned scripts and map tiles come from the cache.
-const SHELL = 'ridgeline-shell-v58', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
-const CORE = ['./', './app.js?v=58', './core.js?v=58', './geo.js?v=58', './world.js?v=58', './figure.js?v=58', './lifts.js?v=58', './sights.js?v=58', './kitz.js?v=58', './swiss.js?v=58', './jungfrau.js?v=58', './weather.js?v=58', './insight.js?v=58', './fitness.js?v=58', './pack.js?v=58', './photos.js?v=58', './plan.js?v=58', './backup.js?v=58', './film.js?v=58', './snow.js?v=58', './card.js?v=58', './segs.js?v=58', './live.js?v=58', './edit.js?v=58', './i18n.js?v=58', './models/bike.bin?v=58', './models/cyclist.bin?v=58', './models/boarder.bin?v=58', './models/seated.bin?v=58', './models/hiker.bin?v=58', './models/hikerw.bin?v=58', './worker.js?v=58', './garmin.js?v=58', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-dark.svg', './icons/icon-light.svg', './icons/apple-touch-icon.png'];
+const SHELL = 'ridgeline-shell-v59', TILES = 'ridgeline-tiles-v1', MAX_TILES = 7000;
+const CORE = ['./', './app.js?v=59', './core.js?v=59', './geo.js?v=59', './world.js?v=59', './figure.js?v=59', './lifts.js?v=59', './sights.js?v=59', './kitz.js?v=59', './swiss.js?v=59', './jungfrau.js?v=59', './weather.js?v=59', './insight.js?v=59', './fitness.js?v=59', './pack.js?v=59', './photos.js?v=59', './plan.js?v=59', './backup.js?v=59', './film.js?v=59', './snow.js?v=59', './card.js?v=59', './segs.js?v=59', './live.js?v=59', './edit.js?v=59', './i18n.js?v=59', './models/bike.bin?v=59', './models/cyclist.bin?v=59', './models/boarder.bin?v=59', './models/seated.bin?v=59', './models/hiker.bin?v=59', './models/hikerw.bin?v=59', './worker.js?v=59', './garmin.js?v=59', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-dark.svg', './icons/icon-light.svg', './icons/apple-touch-icon.png'];
 const MAPS = /^https:\/\/((tiles\.mapterhorn\.com|tiles\.maps\.eox\.at|wmts\.geo\.admin\.ch|mapsneu\.wien\.gv\.at|orto1\.tile\.openstreetmap\.hu)\/|tiles\.openfreemap\.org\/planet\/)/;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
@@ -24,6 +24,6 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (MAPS.test(req.url)) return e.respondWith(cacheFirst(TILES, req.url, e));
   if (new URL(req.url).origin !== location.origin) return;
-  if (req.mode === 'navigate') return e.respondWith(fetch(req).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(SHELL).then(c => c.put('./', k))); } return r; }).catch(() => caches.match('./')));
+  if (req.mode === 'navigate' && !/\/next\//.test(req.url)) return e.respondWith(fetch(req).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(SHELL).then(c => c.put('./', k))); } return r; }).catch(() => caches.match('./')));
   e.respondWith(cacheFirst(SHELL, req, e));
 });
