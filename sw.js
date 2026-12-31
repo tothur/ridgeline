@@ -24,6 +24,6 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (MAPS.test(req.url)) return e.respondWith(cacheFirst(TILES, req.url, e));
   if (new URL(req.url).origin !== location.origin) return;
-  if (req.mode === 'navigate') return e.respondWith(fetch(req).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(SHELL).then(c => c.put('./', k))); } return r; }).catch(() => caches.match('./')));
+  if (req.mode === 'navigate' && !/\/next\//.test(req.url)) return e.respondWith(fetch(req).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(SHELL).then(c => c.put('./', k))); } return r; }).catch(() => caches.match('./')));
   e.respondWith(cacheFirst(SHELL, req, e));
 });
