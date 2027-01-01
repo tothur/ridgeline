@@ -34,14 +34,15 @@ const Arx = (() => {
   const view = (p, c) => { const d = v => -(v[0] * c[0] + v[1] * c[1] + v[2] * c[2]); return [p.r[0], p.u[0], -p.f[0], 0, p.r[1], p.u[1], -p.f[1], 0, p.r[2], p.u[2], -p.f[2], 0, d(p.r), d(p.u), -d(p.f), 1]; };
 
   /* ---------- what the terrain hides ---------- */
-  const NA = 720, R0 = 10, K = 1.034, LK = Math.log(K), drop = r => r * r * .87 / 12742000;
+  const NA = 1080, R0 = 10, K = 1.034, LK = Math.log(K), drop = r => r * r * .87 / 12742000;
   // from one place, the steepest sight line to the ground up to every distance, in every direction. gen() does it in slices, so no frame has to wait
   function* look(x0, y0, z0, h, rmax) {
     const NR = Math.ceil(Math.log(rmax / R0) / LK), H = new Float32Array(NA * NR), sky = new Float32Array(NA), far = new Float32Array(NA);
     for (let a = 0; a < NA; a++) {
       const t = a / NA * 2 * Math.PI, s = Math.sin(t), c = -Math.cos(t); let m = -9, r = R0, d = 0;
       // the few metres around the feet are not known well enough to hide a whole mountain
-      for (let j = 0; j < NR; j++, r *= K) { const q = (h(x0 + s * r, z0 + c * r) - drop(r) - y0 - (r < 150 ? 3 * (1 - r / 150) : 0)) / r; if (q > m) { m = q; d = r; } H[a * NR + j] = m; }
+      // far away one ring is hundreds of metres deep: several steps in it, so that no summit falls through
+      for (let j = 0; j < NR; j++, r *= K) { const w = r - r / K, n = Math.max(1, Math.ceil(w / 45)); for (let k = n - 1; k >= 0; k--) { const e = r - w * k / n, q = (h(x0 + s * e, z0 + c * e) - drop(e) - y0 - (e < 150 ? 3 * (1 - e / 150) : 0)) / e; if (q > m) { m = q; d = e; } } H[a * NR + j] = m; }
       sky[a] = m; far[a] = d; if (a % 24 === 23) yield a / NA;
     }
     return { x: x0, y: y0, z: z0, H, NR, sky, far };
@@ -102,10 +103,11 @@ const Arx = (() => {
   // gathers evidence from several looks around: one picture can fool it, five in different directions seldom do
   class Fit {
     constructor() { this.clear(); }
+    // the phone knows up from down far better than north from south, which add() takes into account
     clear() { this.S = new Float32Array(YN * PN); this.n = 0; this.az = []; this.V = []; }
     // p is always built with the same offset; returns null, or how far off it is
     add(px, w, h, L, p, f) {
-      const ft = features(px, w, h), S = score(ft, L, p, f); let m = 0, n = 0; for (const v of S) if (v > -1) { m += v; n++; } if (n < S.length * .6) return this.best(); m /= n;
+      const ft = features(px, w, h), S = score(ft, L, p, f); let m = 0, n = 0; for (let i = 0; i < S.length; i++) if (S[i] > -1) { const y = ((i / PN | 0) - (YN - 1) / 2) * DY / RAD, e = (i % PN - (PN - 1) / 2) * DP / RAD; S[i] -= .005 * e * e + .0003 * y * y; m += S[i]; n++; } if (n < S.length * .6) return this.best(); m /= n;
       // a flat horizon says nothing about left and right
       let q = 0, q2 = 0, k = 0; const half = Math.atan(w / 2 / f); for (let t = -half; t < half; t += .02, k++) { const v = Math.atan(skyAt(L, p.az + t)); q += v; q2 += v * v; } const rel = Math.sqrt(Math.max(0, q2 / k - (q / k) ** 2)) / RAD; if (rel < .8) return this.best();
       const same = this.az.some(a => Math.abs(wrap(a - p.az)) < .12), g = (same ? .35 : 1) * clamp(rel / 2.5, .4, 1); for (let i = 0; i < S.length; i++) this.S[i] = this.S[i] * .97 + g * (S[i] > -1 ? S[i] - m : -.05); this.n += g; if (!same) { this.az.push(p.az); this.V.push({ ft, p, f }); if (this.V.length > 7) this.V.shift(); } return this.best();
@@ -118,7 +120,7 @@ const Arx = (() => {
     best() {
       if (!this.n) return null; const S = this.S; let b = 0; for (let i = 1; i < S.length; i++) if (S[i] > S[b]) b = i; const a = b / PN | 0, c = b % PN; let o = -1e9; for (let i = 0; i < S.length; i++) { const d = Math.abs((i / PN | 0) - a) * DY / RAD, e = Math.abs(i % PN - c) * DP / RAD; if ((d > 2.4 || e > 1.6) && S[i] > o) o = S[i]; }
       const fine = (l, m, r) => l + r - 2 * m ? clamp((l - r) / (2 * (l + r - 2 * m)), -.5, .5) : 0, ya = a && a < YN - 1 ? fine(S[b - PN], S[b], S[b + PN]) : 0, pa = c && c < PN - 1 ? fine(S[b - 1], S[b], S[b + 1]) : 0, edge = !a || a === YN - 1 || !c || c === PN - 1, peak = S[b] / this.n, lead = (S[b] - o) / this.n;
-      return { yaw: (a + ya - (YN - 1) / 2) * DY, pitch: (c + pa - (PN - 1) / 2) * DP, peak, lead, n: this.n, sure: !edge && peak > .2 && lead > .035 + .06 / this.n };
+      return { yaw: (a + ya - (YN - 1) / 2) * DY, pitch: (c + pa - (PN - 1) / 2) * DP, peak, lead, n: this.n, sure: !edge && this.az.length > 1 && peak > .2 && lead > .035 + .06 / this.n };
     }
   }
   return { RAD, clamp, sst, wrap, declination, axes, offset, pose, gaze, blend, view, look, lookNow, seen, skyAt, slopes, features, score, Fit, NA, drop };
