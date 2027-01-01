@@ -1575,7 +1575,7 @@ const Ar={on:0,st:'',cam:0,R:null,L:null,H:[],off:null,frame:0,fit:null,fix:[0,0
  face(){if(!Ar.face0||!Ar.S.some(s=>s.seen))return;Ar.face0=0;const g=Ar.best();Ar.gz=g;if(Ar.H.length&&!Ar.hand)Ar.fix=[Arx.wrap(g[0]-Ar.pose(performance.now()).az),0]},
  best(){const B=new Float32Array(36),E=new Float32Array(36);for(const s of Ar.S)for(const q of s.P)if(q.v>.5&&q.r>150&&(!s.pk||!Ar.slo)){const k=((Math.atan2(q.x-Ar.L.x,Ar.L.z-q.z)/(2*Math.PI)+1)%1*36)|0,w=s.pk?Math.max(s.imp,.1)**2:Math.min(q.r,1500);B[k]+=w;E[k]+=w*Math.atan((q.y-Ar.L.y)/q.r)}let b=0,m=-1;for(let i=0;i<36;i++){const v=B[i]+.8*(B[(i+1)%36]+B[(i+35)%36]);if(v>m){m=v;b=i}}return[(b+.5)*10*Arx.RAD,m>0?clamp(E[b]/Math.max(B[b],.01)-.03,-.5,.5):-.06]},
  where:()=>Ar.cam?[Me.x,Me.z]:Ar.at,
- eye(){const[x,z]=Ar.where(),g=ground(x,z),c=Me.c;let y=g+(Ar.cam?1.7:3);
+ eye(){const[x,z]=Ar.where(),g=ground(x,z),c=Me.c;let y=g+(Ar.cam?1.7:Ar.slo?3:30);
   // in a cabin or on a chair
   if(Ar.cam&&c?.altitude!=null&&c.altitudeAccuracy>0&&c.altitudeAccuracy<12&&c.altitude>g+14&&c.altitude<g+260)y=c.altitude;return[x,y,z]},
  free(s){if(s.vao){gl.deleteBuffer(s.b);gl.deleteVertexArray(s.vao)}s.vao=null},
