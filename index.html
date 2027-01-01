@@ -99,7 +99,7 @@ try{if(localStorage.getItem('ridgeline')){const l=document.getElementById('load'
 #hud,#names,#pins{transition:opacity .25s}.side.compact.sh:not(.left) :is(#hud,#names,#pins,#shot){opacity:0;pointer-events:none}.side.compact.sh:not(.left) .pin{pointer-events:none!important}
 body:not(.stack):not(.left):not(.side).sh :is(#meb,#camr){visibility:hidden}
 /* more contrast or less transparency */
-.solid{--glass:light-dark(#fffffff2,#1e1e22f2);--soft:light-dark(#2c2a33,#ebebf5e6)}.solid .g{box-shadow:0 0 0 1px light-dark(#0000004d,#ffffff59)}.solid :is(#bn,.empty .sheet){background:light-dark(#fff,#1e1e22)}
+.solid{--card:var(--fill);--edge:none;--glass:light-dark(#fffffff2,#1e1e22f2);--soft:light-dark(#2c2a33,#ebebf5e6)}.solid .g{box-shadow:0 0 0 1px light-dark(#0000004d,#ffffff59)}.solid :is(#bn,.empty .sheet){background:light-dark(#fff,#1e1e22)}
 @media(prefers-contrast:more){:root{--ink:light-dark(#000,#fff);--soft:light-dark(#1c1a20,#fffffff0);--fill:light-dark(#78788040,#ebebf547);--tint:light-dark(#b32d06,#ff8a5e);--cool:light-dark(#075564,#8be4ec)}}
 </style>
 <nav id="nav" class="g" aria-label="Main"><button id="nr"><svg class="i" viewBox="0 0 24 24"><path d="M4 18.500c3.500 0 3.200-5.500 7-5.500s3 4 6 4 3-9 3-11.500"/><circle cx="4.500" cy="18.500" r="1.500" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="1.500" fill="currentColor" stroke="none"/></svg><span>Rides</span></button><button id="nx"><svg class="i" viewBox="0 0 24 24"><path d="M3 19 9.500 7l4 7 2-3L21 19z"/></svg><span>Explore</span></button><button id="ny"><i id="nav8"></i><span>You</span></button></nav>
