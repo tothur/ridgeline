@@ -30,7 +30,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* slopes through the camera */
-:root{--pn:#23a457;--pe:#1f78ff;--pi:#e3262f;--pa:#15161a;--pf:#e8820c}
+:root{--pn:#23a457;--pe:#1f78ff;--pi:#e3262f;--pa:#15161a;--pf:#e8820c;--pm:#3d4a5c}
 .ar :is(#nav,#tools,#camr,#meb,#arb,#dock,#abar,#sunb,#plan,#hud,#names,#pins,#wps,#mes,#spot,#sr,.sheet){visibility:hidden!important;pointer-events:none!important}
 #ar{position:fixed;inset:0;z-index:30;overflow:hidden}#ar[hidden]{display:none}#arv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#arv.bg{width:2px;height:2px;opacity:.01;pointer-events:none}#arl{position:absolute;inset:0;touch-action:none}.arw #arl{pointer-events:none}
 #arx{position:absolute;left:calc(12px + var(--sl));top:var(--tt);width:54px;height:54px;border-radius:27px;display:grid;place-items:center}
@@ -40,7 +40,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .arn{display:flex;align-items:center;gap:12px}.arn>div{flex:1}.arn b{display:block;font-size:19px;line-height:1.2;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arn small{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:14px;margin-top:2px}.arn>i{flex:none;min-width:42px;height:42px;padding:0 6px;border-radius:21px;background:var(--c);color:#fff;display:grid;place-items:center;font:800 18px/1 inherit;font-family:inherit;font-style:normal;box-shadow:inset 0 0 0 2px #ffffffd9,0 2px 10px #0003}.arn em{font-style:normal;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:5px}.arn em:before{content:"";width:8px;height:8px;border-radius:50%;background:#2fbf63}.arn em.sh:before{background:#8b95a8}.arn .x[aria-pressed=true]{background:var(--on);box-shadow:var(--lift)}
 .arpf{display:block;width:100%;height:40px;margin:12px 0 8px}.arq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.arq b{display:block;font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}.arq small{color:var(--soft);font-size:12.500px}
 .arf{display:flex;gap:8px;margin-top:12px;overflow-x:auto;scrollbar-width:none}.arf::-webkit-scrollbar{display:none}.arf button{flex:1 0 auto;min-width:58px;height:44px;padding:0 13px;border-radius:22px;background:var(--fill);font-weight:650;display:flex;align-items:center;justify-content:center;gap:7px;font-variant-numeric:tabular-nums;opacity:.5}.arf button[aria-pressed=true]{opacity:1;background:var(--on);box-shadow:var(--lift)}.arf i{width:13px;height:13px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.500px #ffffffb3}
-.ars{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;color:#fff;transition:opacity .2s}.ars:before{content:"";position:absolute;left:-.75px;bottom:2px;width:1.500px;height:42px;background:linear-gradient(#ffffffe6,#ffffff33)}.ars:after{content:"";position:absolute;left:-3.500px;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}.ars span{position:absolute;bottom:44px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 4px;border-radius:17px;white-space:nowrap;background:linear-gradient(#2a303c99,#12161fb8);box-shadow:inset 0 0 0 .5px #ffffff3d,inset 0 1px .5px #ffffff66,0 3px 12px #0d111c4d;font-size:13.500px;transition:background .2s}.ars i{color:#fff;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:var(--c);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;box-shadow:inset 0 0 0 1.500px #ffffffe0}.ars b{font-weight:650}.ars small{font-weight:500;font-size:12.500px;opacity:.85;font-variant-numeric:tabular-nums}.ars.on{z-index:2}.ars.on span{background:#fff;color:#15161a}.ars.sh i{background:#6b7486;text-decoration:line-through}.ars.sh span{opacity:.82}
+.ars{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;color:#fff;transition:opacity .2s}.ars:before{content:"";position:absolute;left:-.75px;bottom:2px;width:1.500px;height:var(--h,42px);background:linear-gradient(#ffffffe6,#ffffff33)}.ars:after{content:"";position:absolute;left:-3.500px;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}.ars span{position:absolute;bottom:calc(var(--h,42px) + 2px);left:0;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 4px;border-radius:17px;white-space:nowrap;background:linear-gradient(#2a303c99,#12161fb8);box-shadow:inset 0 0 0 .5px #ffffff3d,inset 0 1px .5px #ffffff66,0 3px 12px #0d111c4d;font-size:13.500px;transition:background .2s}.ars i{color:#fff;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:var(--c);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;box-shadow:inset 0 0 0 1.500px #ffffffe0}.ars b{font-weight:650}.ars small{font-weight:500;font-size:12.500px;opacity:.85;font-variant-numeric:tabular-nums}.ars.pk span{padding-left:10px;gap:6px}.ars svg{width:13px;height:13px;fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round}.ars.pk.on svg{fill:#15161a;stroke:#15161a}.ars.pk:after{width:5px;height:5px;left:-2.500px;top:-3px;box-shadow:0 0 0 1.500px #12161f66}.arn>i.pk{--c:#3d4a5c}.arn>i.pk svg{width:20px;height:20px;fill:#fff}.arf svg{width:13px;height:13px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.arq.t3{grid-template-columns:repeat(3,1fr);margin-top:14px}.ars.on{z-index:2}.ars.on span{background:#fff;color:#15161a}.ars.sh i{background:#6b7486;text-decoration:line-through}.ars.sh span{opacity:.82}
 #arr{position:absolute;left:0;top:0;pointer-events:none}#arr:before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:1.500px solid #ffffffb3;box-shadow:0 0 12px #0004,inset 0 0 12px #0002;transition:transform .25s cubic-bezier(.3,1.5,.5,1),border .2s}#arr:after{content:"";position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 4px #0008}#arr.on:before{transform:scale(.72);border:3px solid #fff;box-shadow:0 0 0 3px var(--c),0 0 18px #0006}
 #arp{position:absolute;left:0;top:0;width:0;height:0;color:#fff;pointer-events:none}#arp svg{position:absolute;left:-24px;top:-24px;width:48px;height:48px;padding:10px;border-radius:24px;background:#12161fb3;stroke-width:2.600;box-shadow:inset 0 0 0 .5px #ffffff4d,0 0 0 0 #fff6;animation:arpu 1.4s infinite}#arp.l svg{transform:scaleX(-1)}#arp b{position:absolute;top:28px;left:-30px;width:60px;text-align:center;text-shadow:0 1px 5px #000a;font-variant-numeric:tabular-nums}@keyframes arpu{to{box-shadow:inset 0 0 0 .5px #ffffff4d,0 0 0 14px #fff0}}
 @media(orientation:landscape) and (min-width:700px){#arc{margin:0;right:auto;width:min(360px,42vw)}}@media(orientation:landscape) and (max-height:480px){.arw #arc{left:calc(78px + var(--sl));width:min(480px,62vw)}}
@@ -151,11 +151,11 @@ body:not(.stack):not(.left):not(.side).sh :is(#meb,#arb,#camr){visibility:hidden
 #tools,#camr,#meb,#arb{transition:transform .4s cubic-bezier(.3,1,.4,1),visibility 0s}
 .side.sh.compact:not(.left) :is(#tools,#camr,#meb,#arb){transform:translateX(120px);visibility:hidden;transition:transform .35s,visibility 0s .35s}
 </style>
-<button id="arb" class="g" aria-label="Slopes through the camera"><svg class="i" viewBox="0 0 24 24"><path d="M3.500 8V6A2.500 2.500 0 0 1 6 3.500h2M16 3.500h2A2.500 2.500 0 0 1 20.500 6v2M20.500 16v2a2.500 2.500 0 0 1-2.500 2.500h-2M8 20.500H6A2.500 2.500 0 0 1 3.500 18v-2M6.500 16l4-6.500 2.700 4 1.600-2 2.700 4.500z"/></svg></button>
+<button id="arb" class="g" aria-label="Mountains through the camera"><svg class="i" viewBox="0 0 24 24"><path d="M3.500 8V6A2.500 2.500 0 0 1 6 3.500h2M16 3.500h2A2.500 2.500 0 0 1 20.500 6v2M20.500 16v2a2.500 2.500 0 0 1-2.500 2.500h-2M8 20.500H6A2.500 2.500 0 0 1 3.500 18v-2M6.500 16l4-6.500 2.700 4 1.600-2 2.700 4.500z"/></svg></button>
 <div id="sunb" class="g" hidden><button id="sbp" aria-label="Play the day"></button><input id="sbr" type="range" step="0.05" aria-label="Time of day"><output id="sbt"></output><button id="sba" aria-pressed="true">All day</button></div>
 <div id="abar" class="g"><button id="mex" class="x" aria-label="Stop showing my position" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button id="abk" class="x" aria-label="Back to the season"><svg class="i" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><i id="abn" hidden></i><div class="t"><b id="ab"></b><small id="as"></small></div><button id="bpln" class="wide on" hidden>Plan a route</button><button id="bcon" class="x" aria-expanded="false" aria-label="Snow and avalanches" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500M4 11l3.400-1L6.500 6.500M20 13l-3.400 1 .9 3.500M4 13l3.400 1-.9 3.500M20 11l-3.400-1 .9-3.500"/></svg><i id="bcong" hidden></i></button><button id="bmore" class="wide on" hidden>Load this area</button><button id="ahf" class="wide on" aria-expanded="false" hidden>Details</button><button id="ago" class="wide on" hidden>Replay</button><button id="apv" class="x" aria-label="Older ride"><svg class="i" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button><button id="anx" class="x" aria-label="Newer ride"><svg class="i" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button></div>
 <div id="bn" role="status"><span id="bnt"></span><button id="bng">Show</button></div>
-<div id="ar" role="dialog" aria-label="Slopes through the camera" hidden><video id="arv" playsinline muted hidden></video><div id="arl"></div><i id="arr" hidden></i><div id="arp" hidden><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg><b></b></div>
+<div id="ar" role="dialog" aria-label="Mountains through the camera" hidden><video id="arv" playsinline muted hidden></video><div id="arl"></div><i id="arr" hidden></i><div id="arp" hidden><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg><b></b></div>
 <button id="arx" class="g" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="arh" class="g" hidden><canvas id="art" aria-hidden="true"></canvas><b id="ard"></b></div><div id="arc" class="g" role="status"></div></div>
 <canvas id="cutc" width="2" height="2" aria-hidden="true"></canvas>
 <div id="dock" class="g"><div id="cap" role="status"><div><small id="capn"></small><b id="capv"></b><span id="caps"></span></div><button id="capx" aria-label="Stop the highlights"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><button id="attr" aria-label="Map credits"><span id="attl"></span><span id="atts">© Map credits</span></button><div id="now"><button id="npv" aria-label="Previous part"><svg class="i" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></svg></button><button id="nnm" aria-label="Show the parts of this ride"><i id="hno"></i><span id="hs"></span><small id="hsl"></small></button><button id="nnx" aria-label="Next part"><svg class="i" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></svg></button><div id="clk"><span id="ct">00:00</span><small id="cd">0:00</small></div></div>
@@ -400,31 +400,31 @@ mark{background:var(--tint);color:var(--ont);border-radius:9px;padding:1px 7px;f
 <div id="fwork" hidden><canvas id="fcv" width="2" height="2" aria-hidden="true"></canvas><div id="fbar0"><div id="fbar"></div></div><p id="fmsg" role="status"></p><p class="soft">Keep Ridgeline open until it is done.</p><div class="acts"><button id="fcx">Cancel</button></div></div>
 <div id="fdone" hidden><video id="fvid" playsinline loop muted controls></video><p id="finf" class="soft"></p><div class="acts"><button id="fshare" class="on">Share or save</button><a id="fsave" href="#">Download</a><button id="fbk">Done</button></div></div>
 <div id="ffail" hidden><h2>The video did not work out</h2><p id="ferr"></p><div class="acts"><button id="fok">Close</button></div></div></div>
-<script src="i18n.js?v=63"></script>
-<script src="geo.js?v=63"></script>
-<script src="core.js?v=63"></script>
-<script src="garmin.js?v=63"></script>
-<script src="figure.js?v=63"></script>
-<script src="lifts.js?v=63"></script>
-<script src="sights.js?v=63"></script>
-<script src="kitz.js?v=63"></script>
-<script src="swiss.js?v=63"></script>
-<script src="jungfrau.js?v=63"></script>
-<script src="fitness.js?v=63"></script>
-<script src="pack.js?v=63"></script>
-<script src="insight.js?v=63"></script>
-<script src="weather.js?v=63"></script>
-<script src="world.js?v=63"></script>
-<script src="backup.js?v=63"></script>
-<script src="plan.js?v=63"></script>
-<script src="photos.js?v=63"></script>
-<script src="film.js?v=63"></script>
-<script src="snow.js?v=63"></script>
-<script src="card.js?v=63"></script>
-<script src="segs.js?v=63"></script>
-<script src="live.js?v=63"></script>
-<script src="edit.js?v=63"></script>
-<script src="ar.js?v=63"></script>
-<script src="app.js?v=63"></script>
+<script src="i18n.js?v=64"></script>
+<script src="geo.js?v=64"></script>
+<script src="core.js?v=64"></script>
+<script src="garmin.js?v=64"></script>
+<script src="figure.js?v=64"></script>
+<script src="lifts.js?v=64"></script>
+<script src="sights.js?v=64"></script>
+<script src="kitz.js?v=64"></script>
+<script src="swiss.js?v=64"></script>
+<script src="jungfrau.js?v=64"></script>
+<script src="fitness.js?v=64"></script>
+<script src="pack.js?v=64"></script>
+<script src="insight.js?v=64"></script>
+<script src="weather.js?v=64"></script>
+<script src="world.js?v=64"></script>
+<script src="backup.js?v=64"></script>
+<script src="plan.js?v=64"></script>
+<script src="photos.js?v=64"></script>
+<script src="film.js?v=64"></script>
+<script src="snow.js?v=64"></script>
+<script src="card.js?v=64"></script>
+<script src="segs.js?v=64"></script>
+<script src="live.js?v=64"></script>
+<script src="edit.js?v=64"></script>
+<script src="ar.js?v=64"></script>
+<script src="app.js?v=64"></script>
 </body>
 </html>
