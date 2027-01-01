@@ -79,7 +79,7 @@ const Arx = (() => {
     // means of a small box, by running sums
     const B = C.map(c => { const S = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) { let r = 0; for (let x = 0; x < w; x++) { r += c[y * w + x]; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + r; } } return (x0, y0, x1, y1) => (S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)); });
     const E = new Float32Array(n), t = 3; for (let y = t; y < h - t; y++) for (let x = 0; x < w; x++) { const a = Math.max(0, x - 1), b = Math.min(w, x + 2); let s = 0; for (const f of B) s += Math.abs(f(a, y - t, b, y) - f(a, y, b, y + t)); E[y * w + x] = s / 3; }
-    const top = Float32Array.from(E).sort()[Math.floor(n * .95)] || 1, F = new Float32Array(n); for (let i = 0; i < n; i++) E[i] = Math.min(1, E[i] / Math.max(top, 9));
+    const top = Float32Array.from(E).sort()[Math.floor(n * .95)] || 1, F = new Float32Array(n); for (let i = 0; i < n; i++) E[i] = Math.min(1, E[i] / Math.max(top, 9)) ** .65; // snow against a pale sky is a weak edge, and yet the one that counts
     for (let x = 0; x < w; x++) { let s = 0; for (let y = 0; y < h; y++) { const i = y * w + x; F[i] = E[i] - 1.15 * (y > 4 ? s / (y - 3) : 0); if (y >= 3) s += E[i - 3 * w]; } }
     return { F, w, h };
   }
@@ -120,7 +120,7 @@ const Arx = (() => {
     best() {
       if (!this.n) return null; const S = this.S; let b = 0; for (let i = 1; i < S.length; i++) if (S[i] > S[b]) b = i; const a = b / PN | 0, c = b % PN; let o = -1e9; for (let i = 0; i < S.length; i++) { const d = Math.abs((i / PN | 0) - a) * DY / RAD, e = Math.abs(i % PN - c) * DP / RAD; if ((d > 2.4 || e > 1.6) && S[i] > o) o = S[i]; }
       const fine = (l, m, r) => l + r - 2 * m ? clamp((l - r) / (2 * (l + r - 2 * m)), -.5, .5) : 0, ya = a && a < YN - 1 ? fine(S[b - PN], S[b], S[b + PN]) : 0, pa = c && c < PN - 1 ? fine(S[b - 1], S[b], S[b + 1]) : 0, edge = !a || a === YN - 1 || !c || c === PN - 1, peak = S[b] / this.n, lead = (S[b] - o) / this.n;
-      return { yaw: (a + ya - (YN - 1) / 2) * DY, pitch: (c + pa - (PN - 1) / 2) * DP, peak, lead, n: this.n, sure: !edge && this.az.length > 1 && peak > .2 && lead > .035 + .06 / this.n };
+      return { yaw: (a + ya - (YN - 1) / 2) * DY, pitch: (c + pa - (PN - 1) / 2) * DP, peak, lead, n: this.n, sure: !edge && this.az.length > 1 && peak > .2 && lead > .03 + .05 / this.n };
     }
   }
   return { RAD, clamp, sst, wrap, declination, axes, offset, pose, gaze, blend, view, look, lookNow, seen, skyAt, slopes, features, score, Fit, NA, drop };
