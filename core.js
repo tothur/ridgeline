@@ -188,5 +188,5 @@ const store={wait,meta,
  put:({id,raw})=>raw.t?run(['data','meta'],'readwrite',(a,m)=>{a.put({id,...enc(raw)});m.put({id,raw:meta(raw)})}):run(['meta'],'readwrite',m=>{m.put({id,raw:meta(raw)})}),
  full:async id=>{const[a,m]=[await run(['data'],'readonly',s=>s.get(id)),await run(['meta'],'readonly',s=>s.get(id))];if(!a||!m)throw Error('This ride is no longer on this device.');const{id:_,...o}=dec(a);return{...m.raw,...o}},
  del:id=>run(['data','meta'],'readwrite',(a,m)=>{a.delete(id);m.delete(id)})};
-return{parse,read,fit,unzip,pack,unpack,process,kind,SPORTS,name,osmParse,osmFetch,altimeter,live,warm,extent,store,mu,mv,EQ}})();
+return{parse,read,fit,unzip,pack,unpack,process,kind,SPORTS,name,osmParse,osmFetch,altimeter,live,warm,extent,dem,store,mu,mv,EQ}})();
 if(typeof module!=='undefined')module.exports=Core;
