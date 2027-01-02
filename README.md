@@ -10,7 +10,7 @@ Open the site in Safari, tap Share, then Add to Home Screen. It runs full screen
 
 The map fills the screen, and everything else steps back. One wheel moves through whatever is open: the minutes of a ride, the list of rides, the days of a season, the sun over a mountain, the length of a route, the directions of the compass. On a phone it is a slim strip at the bottom and comes up as a large dial under the thumb. Buttons and wheel fade while a ride plays; tap the map to bring them back.
 
-The layout follows the window rather than the device. In wide windows, and on an iPhone Duo open or closed, the wheel and the buttons stand on the trailing edge, clear of the fold, and panels open beside the map. With an iPhone Duo folded on a table the map stands on the upper half and the wheel lies full size on the lower one. If the browser does not report the fold, switch it on with **Folded on a table** in the More menu (shown in tall windows of that size).
+The layout follows the window rather than the device. In wide windows, and on an iPhone Duo open or closed, the wheel and the buttons stand on the trailing edge, clear of the fold, and panels open beside the map. With an iPhone Duo folded on a table the map stands on the upper half and the wheel lies full size on the lower one. Safari reports the fold only with the feature flags **Device Posture API** and **Viewport Segments API** on (Settings, Apps, Safari, Advanced, Feature Flags). Without them the split view comes up whenever an open Duo is turned upright, and the table button at the top switches to the full map and back.
 
 ## Cameras
 
