@@ -8,11 +8,13 @@ Open a GPX, TCX or FIT file, or connect Garmin, and Ridgeline finds the runs, li
 
 Open the site in Safari, tap Share, then Add to Home Screen. It runs full screen and works offline for rides whose area you have already viewed. The installed app keeps its own ride list, separate from Safari.
 
-The layout follows the window rather than the device. In a wide window, such as an open iPhone Duo or an iPad, the ride list, the details and the settings share one panel on the left, and the map with its player stays in use next to it; the button in the panel's corner puts it away for a full map. In a tall, narrower window, such as an open iPhone Duo in portrait, the panel sits below the map. A partly folded iPhone Duo splits at the fold. Small windows show one thing at a time. The map controls stay on the right everywhere; on an open iPhone Duo they continue the side strip under the clock when the app runs from the Home Screen.
+The map fills the screen, and everything else steps back. One wheel moves through whatever is open: the minutes of a ride, the list of rides, the days of a season, the sun over a mountain, the length of a route, the directions of the compass. On a phone it is a slim strip at the bottom and comes up as a large dial under the thumb. Buttons and wheel fade while a ride plays; tap the map to bring them back.
+
+The layout follows the window rather than the device. In wide windows, and on an iPhone Duo open or closed, the wheel and the buttons stand on the trailing edge, clear of the fold, and panels open beside the map. With an iPhone Duo folded on a table the map stands on the upper half and the wheel lies full size on the lower one. If the browser does not report the fold, switch it on with **Folded on a table** in the More menu (shown in tall windows of that size).
 
 ## Cameras
 
-Orbit shows the whole ride; pinch or double-tap and it comes down to the rider, slowing the replay on the way. Drone follows from about 20 metres, swinging from side to side and leaning into bends. Close rides along a few metres back. The track line can be switched off under Map and light.
+Map shows the whole ride; pinch or double-tap and it comes down to the rider, slowing the replay on the way. Follow keeps about 20 metres away, swinging from side to side and leaning into bends. Close rides along a few metres back. The track line can be switched off under Map look.
 
 ## Highlights, analysis and season
 
@@ -35,7 +37,7 @@ Add photos to a ride and they stand on the route where they were taken, come up 
 
 ## Explore, terrain shading and planning
 
-**Explore a mountain** (under Your rides or on the welcome screen) opens any place in 3D without a ride: search for a peak, resort or town, type coordinates, or use your position, in today's landscape or in winter or summer. Drag to move, pinch to zoom and turn, two fingers up or down to tilt. Tap the ground for its height, steepness and direction.
+**Explore** (in the bar at the bottom, or on the welcome screen) opens any place in 3D without a ride: search for a peak, resort or town, type coordinates, or use your position, in today's landscape or in winter or summer. Drag to move, pinch to zoom and turn, two fingers up or down to tilt. Tap the ground for its height, steepness and direction.
 
 **Terrain shading** (under Settings, on rides too) colours steepness from 30°, the direction a slope faces, flat spots or extreme ground, and adds contour lines. It is worked out from the terrain model on the graphics chip. The model smooths out short steep pitches and knows nothing about snow, so it is no basis for avalanche decisions.
 
@@ -45,11 +47,11 @@ Paths come from the public [BRouter](https://brouter.de) server (with the FOSSGI
 
 **No loading screen:** while another ride or place loads, the current map stays in view and a small pill shows the progress; the new one fades in. For the next start the last map is kept as a picture on the device (`localStorage`, replaced with every ride) and shown until the live map is ready. Only a start without such a picture shows the start screen.
 
-**Edit track** (ride details of a ski or snowboard day) cuts the start or the end off on a timeline of the day, or extends the track: tap the map where you finished, and the way there follows the pistes and lifts of OpenStreetMap, open or closed. The added part is an estimate from your average speed that day and the speed of the day's lifts. It counts for metres, distance and runs, but not for speeds, records or segments, and is marked as added. The full recording is kept with the ride and can be brought back at any time.
+**Edit track** (ride details of a ski or snowboard day) cuts the start or the end off: turn the wheel to a moment and set it there, or extends the track: tap the map where you finished, and the way there follows the pistes and lifts of OpenStreetMap, open or closed. The added part is an estimate from your average speed that day and the speed of the day's lifts. It counts for metres, distance and runs, but not for speeds, records or segments, and is marked as added. The full recording is kept with the ride and can be brought back at any time.
 
 **Open today** colours pistes and lifts in Explore by the resort's own report: open pistes in their colour, closed ones grey and dashed, lifts green or red. It covers Grindelwald, Wengen, First and Mürren ([Jungfrau Railways](https://www.jungfrau.ch/en-gb/jungfrau-ski-region/slope-report/)) and Kitzsteinhorn with Maiskogel ([Kitzsteinhorn](https://www.kitzsteinhorn.at/en/winter/information/ski-map-opening-times), through the resort's Intermaps live map). Conditions lists every lift and piste. The visitor's own browser reads the report, at most every five minutes while such a map is open, and does not store it. Shapes and numbers on the map come from OpenStreetMap; where the two cannot be matched with certainty, no status is shown. These are the feeds behind the resorts' websites, not public services: ask the resorts before offering this to others.
 
-**Conditions** (the snowflake in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
+**Conditions** (in Explore) shows the next ten days for that mountain: new snow overnight and during the day, temperatures at two heights, gusts and freezing level, from Open-Meteo. In Europe it adds the avalanche danger level of the official warning service, collected through avalanche.report, with its problems, slopes and a link to the full bulletin. The level covers a region and does not replace the bulletin.
 
 ## Where I am
 
@@ -57,15 +59,15 @@ The arrow button shows your position on the 3D map, with the name and number of 
 
 ## Segments
 
-**Segments** (under Your rides or Sections) are stretches to time yourself on: a climb, a run, any piece cut from a ride. `segs.js` finds them in every ride by following the track point by point within 40 metres, so direction and detours count. Each one shows the best time, every attempt and how the latest compares, and any attempt can be put next to the best. Segments are part of the backup file and of sync.
+**Segments** (under You or Sections) are stretches to time yourself on: a climb, a run, any piece cut from a ride. `segs.js` finds them in every ride by following the track point by point within 40 metres, so direction and detours count. Each one shows the best time, every attempt and how the latest compares, and any attempt can be put next to the best. Segments are part of the backup file and of sync.
 
 ## Your rides and seasons
 
-**Your rides** opens from the name of the ride at the top. It shows a small 3D picture of every ride and can be filtered by sport. Each season stands in the list as a card with its totals: snow days by winter, everything else by year.
+**Rides** is the first place in the bar: turn the wheel to go through them by date, or open the full list. It shows a small 3D picture of every ride and can be filtered by sport. Each season stands in the list as a card with its totals: snow days by winter, everything else by year.
 
 Tap a card for the **season overview**: how the season grows day by day against earlier ones, every day out with its runs, a calendar, averages, how fast or far you went, the runs and climbs you came back to, records, places and all its rides. The 3D pictures are taken on the device while a ride is open, or for all rides in one go, and are kept only there.
 
-**Settings** (the gear) holds the map and light options, language, backup and sync, Garmin import, and the notes on data, accuracy and map credits.
+**Settings** (the gear under You) holds the map and light options, language, backup and sync, Garmin import, and the notes on data, accuracy and map credits.
 
 Under Sections, runs and climbs can be sorted, and **Compare two** lays two of them over each other: speed along the way, time gap and numbers. The same run is also found on other days. The average speed of a run on snow counts from the moment you really start going down until you stop at the bottom. Walking over from the lift, buckling up, queueing and standing on the slope are left out; standing time on the way is shown on its own.
 
@@ -75,7 +77,7 @@ Under Sections, runs and climbs can be sorted, and **Compare two** lays two of t
 
 ## Heatmap
 
-**Heatmap** (under Your rides) lays every track of a region over a darkened landscape and lets the ground you cover most glow brightest. A stretch counts once per visit, lifts are left out, and the same road is drawn once however many tracks run along it. Filter by sport and year, switch region, or fly to your most travelled spot. It is computed on the device from the full tracks.
+**Heatmap** (under You) lays every track of a region over a darkened landscape and lets the ground you cover most glow brightest. A stretch counts once per visit, lifts are left out, and the same road is drawn once however many tracks run along it. Filter by sport and year, switch region, or fly to your most travelled spot. It is computed on the device from the full tracks.
 
 ## Backup and sync
 
@@ -113,6 +115,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 
 - `index.html`: page and interface
 - `app.js`: WebGL2 renderer, camera and controls
+- `dial.js`: the wheel in its four forms
 - `core.js`: file import, ride analysis, base map
 - `snow.js`: forecast, avalanche levels and the curves for comparing runs
 - `card.js`: drawing of the share cards and season pictures
