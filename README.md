@@ -8,7 +8,7 @@ Open a GPX, TCX or FIT file, or connect Garmin, and Ridgeline finds the runs, li
 
 Open the site in Safari, tap Share, then Add to Home Screen. It runs full screen and works offline for rides whose area you have already viewed. The installed app keeps its own ride list, separate from Safari.
 
-The map fills the screen, and everything else steps back. One wheel moves through whatever is open: the minutes of a ride, the list of rides, the days of a season, the sun over a mountain, the length of a route, the directions of the compass. On a phone it is a slim strip at the bottom and comes up as a large dial under the thumb. Buttons and wheel fade while a ride plays; tap the map to bring them back.
+The map fills the screen, and everything else steps back. One wheel moves through whatever is open: the minutes of a ride, the list of rides, the days of a season, the sun over a mountain, the length of a route, the directions of the compass. On a phone it is a slim strip at the bottom and comes up as a large dial under the thumb; on the inner screen of an iPhone Duo in landscape it grows into the same dial from the side. Buttons and wheel fade while a ride plays; tap the map to bring them back.
 
 The layout follows the window rather than the device. In wide windows, and on an iPhone Duo open or closed, the wheel and the buttons stand on the trailing edge, clear of the fold, and panels open beside the map. With an iPhone Duo folded on a table the map stands on the upper half and the wheel lies full size on the lower one. Safari reports the fold only with the feature flags **Device Posture API** and **Viewport Segments API** on (Settings, Apps, Safari, Advanced, Feature Flags). Without them the split view comes up whenever an open Duo is turned upright, and the table button at the top switches to the full map and back.
 
@@ -115,7 +115,7 @@ It is a static site with no build step. Serve the folder with any web server, fo
 
 - `index.html`: page and interface
 - `app.js`: WebGL2 renderer, camera and controls
-- `dial.js`: the wheel in its four forms
+- `dial.js`: the wheel in its five forms
 - `core.js`: file import, ride analysis, base map
 - `snow.js`: forecast, avalanche levels and the curves for comparing runs
 - `card.js`: drawing of the share cards and season pictures
